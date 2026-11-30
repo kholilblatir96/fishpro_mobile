@@ -79,4 +79,48 @@ class AuthRepository {
       await _sessionStorage.clearSession();
     }
   }
+
+  /// Step 1 of password reset wizard (`POST /api/auth/reset-password/request/`).
+  Future<Map<String, dynamic>> requestPasswordReset(String identifier) {
+    return _apiClient.postMap(
+      '/auth/reset-password/request/',
+      data: {'identifier': identifier.trim()},
+    );
+  }
+
+  /// Step 2 of password reset wizard (`POST /api/auth/reset-password/verify/`).
+  Future<String> verifyPasswordResetOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    final json = await _apiClient.postMap(
+      '/auth/reset-password/verify/',
+      data: {
+        'identifier': identifier.trim(),
+        'otp': otp.trim(),
+      },
+    );
+    return json['reset_token'] as String? ?? '';
+  }
+
+  /// Step 3 of password reset wizard (`POST /api/auth/reset-password/confirm/`).
+  Future<void> confirmPasswordReset({
+    required String identifier,
+    required String newPassword,
+    required String confirmPassword,
+    String? otp,
+    String? resetToken,
+  }) async {
+    await _apiClient.postMap(
+      '/auth/reset-password/confirm/',
+      data: {
+        'identifier': identifier.trim(),
+        'new_password': newPassword,
+        'confirm_password': confirmPassword,
+        if (otp != null && otp.trim().isNotEmpty) 'otp': otp.trim(),
+        if (resetToken != null && resetToken.isNotEmpty)
+          'reset_token': resetToken,
+      },
+    );
+  }
 }

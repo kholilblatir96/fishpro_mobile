@@ -11,6 +11,7 @@ import '../../../core/design/widgets/field_error.dart';
 import '../../../core/design/app_text_styles.dart';
 import '../data/models/auth_models.dart';
 import 'auth_controller.dart';
+import 'forgot_password_page.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -97,11 +98,28 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  void _openForgotPassword() {
+    if (widget.onForgotPassword != null) {
+      widget.onForgotPassword!();
+      return;
+    }
+    widget.authController.clearError();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ForgotPasswordPage(authController: widget.authController),
+      ),
+    );
+  }
+
   void _openRegister() {
     widget.authController.clearError();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => RegisterPage(authController: widget.authController),
+        builder: (_) => RegisterPage(
+          authController: widget.authController,
+          onPasswordHelp: _openForgotPassword,
+        ),
       ),
     );
   }
@@ -126,7 +144,7 @@ class _LoginPageState extends State<LoginPage> {
           title: 'Masuk ke FishPro',
           scrollController: _scrollController,
           formNote: successNote,
-          onPasswordHelpTap: isSubmitting ? null : widget.onForgotPassword,
+          onPasswordHelpTap: isSubmitting ? null : _openForgotPassword,
           primaryAction: AppPrimaryButton(
             label: 'Masuk',
             isLoading: isSubmitting,
@@ -204,14 +222,12 @@ class _LoginPageState extends State<LoginPage> {
                         onChanged: (val) => setState(() => _rememberMe = val),
                       ),
                     ),
-                    if (widget.onForgotPassword != null) ...[
-                      const SizedBox(width: 8),
-                      AppTextLink(
-                        label: 'Lupa kata sandi?',
-                        enabled: !isSubmitting,
-                        onTap: widget.onForgotPassword,
-                      ),
-                    ],
+                    const SizedBox(width: 8),
+                    AppTextLink(
+                      label: 'Lupa kata sandi?',
+                      enabled: !isSubmitting,
+                      onTap: _openForgotPassword,
+                    ),
                   ],
                 ),
               ],

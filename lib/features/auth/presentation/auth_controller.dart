@@ -92,6 +92,29 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset(String identifier) {
+    return _authRepository.requestPasswordReset(identifier);
+  }
+
+  Future<void> completePasswordReset({
+    required String identifier,
+    required String otp,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final resetToken = await _authRepository.verifyPasswordResetOtp(
+      identifier: identifier,
+      otp: otp,
+    );
+    await _authRepository.confirmPasswordReset(
+      identifier: identifier,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+      otp: otp,
+      resetToken: resetToken,
+    );
+  }
+
   void handleSessionExpired() {
     _session = null;
     _status = AuthStatus.unauthenticated;
