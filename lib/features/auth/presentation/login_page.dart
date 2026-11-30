@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/widgets/app_checkbox.dart';
+import '../../../core/design/widgets/app_password_field.dart';
+import '../../../core/design/widgets/app_primary_button.dart';
+import '../../../core/design/widgets/app_text_field.dart';
+import '../../../core/design/widgets/app_text_link.dart';
+import '../../../core/design/widgets/auth_scaffold.dart';
+import '../../../core/design/widgets/field_error.dart';
+import '../../../core/design/app_text_styles.dart';
 import '../data/models/auth_models.dart';
 import 'auth_controller.dart';
 import 'register_page.dart';
@@ -9,37 +17,81 @@ class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
     required this.authController,
+    this.onForgotPassword,
   });
 
   final AuthController authController;
+  final VoidCallback? onForgotPassword;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _usernameFocus = FocusNode();
+  final _passwordFocus = FocusNode();
 
-  bool _obscurePassword = true;
   bool _rememberMe = true;
+  String? _localUsernameError;
+  String? _localPasswordError;
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
+    _usernameFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
+  void _focusAndEnsureVisible(FocusNode node) {
+    node.requestFocus();
+    final ctx = node.context;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.3,
+        duration: Duration.zero,
+      );
+    }
+  }
 
+  Future<void> _submit() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+
+    String? uErr;
+    String? pErr;
+    if (username.isEmpty) {
+      uErr = 'Isi nama pengguna atau nomor registrasi.';
+    }
+    if (password.isEmpty) {
+      pErr = 'Isi kata sandi.';
+    }
+
+    setState(() {
+      _localUsernameError = uErr;
+      _localPasswordError = pErr;
+    });
+
+    if (uErr != null) {
+      _focusAndEnsureVisible(_usernameFocus);
+      return;
+    }
+    if (pErr != null) {
+      _focusAndEnsureVisible(_passwordFocus);
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
     await widget.authController.login(
       LoginRequest(
-        username: _usernameController.text,
-        password: _passwordController.text,
+        username: username,
+        password: password,
         rememberMe: _rememberMe,
       ),
     );
@@ -60,198 +112,113 @@ class _LoginPageState extends State<LoginPage> {
       listenable: widget.authController,
       builder: (context, _) {
         final isSubmitting = widget.authController.isSubmitting;
-        final errorMessage = widget.authController.errorMessage;
+        final serverError = widget.authController.errorMessage;
         final fieldErrors = widget.authController.fieldErrors;
+        final successNote = widget.authController.successNote;
 
-        return Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Container(
-                          width: 72,
-                          height: 72,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryOcean.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.anchor_rounded,
-                            size: 38,
-                            color: AppTheme.primaryOcean,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Masuk ke FishPro',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.deepSea,
-                              ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Khusus untuk Pemilik Kapal dan Nahkoda',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.blueGrey.shade600,
-                              ),
-                        ),
-                        const SizedBox(height: 28),
-                        if (errorMessage != null) ...[
-                          _ErrorBanner(message: errorMessage),
-                          const SizedBox(height: 16),
-                        ],
-                        TextFormField(
-                          controller: _usernameController,
-                          enabled: !isSubmitting,
-                          textInputAction: TextInputAction.next,
-                          decoration: InputDecoration(
-                            labelText: 'Username atau No. Registrasi Kapal',
-                            hintText: 'Contoh: nahkoda01 atau REG-0412',
-                            prefixIcon: const Icon(Icons.person_outline_rounded),
-                            errorText: fieldErrors['username'],
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Username atau nomor registrasi kapal wajib diisi.';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
-                          enabled: !isSubmitting,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Kata Sandi',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            errorText: fieldErrors['password'],
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Kata sandi wajib diisi.';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: _rememberMe,
-                              onChanged: isSubmitting
-                                  ? null
-                                  : (value) {
-                                      setState(() {
-                                        _rememberMe = value ?? true;
-                                      });
-                                    },
-                            ),
-                            const Text('Ingat sesi saya'),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: isSubmitting ? null : _submit,
-                          child: isSubmitting
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Masuk'),
-                        ),
-                        const SizedBox(height: 20),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Belum punya akun?',
-                              style: TextStyle(color: Colors.blueGrey.shade700),
-                            ),
-                            TextButton(
-                              onPressed: isSubmitting ? null : _openRegister,
-                              child: const Text('Daftar Sekarang'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+        final usernameError = _localUsernameError ?? fieldErrors['username'];
+        final passwordError = _localPasswordError ?? fieldErrors['password'];
+        final generalError = (usernameError == null && passwordError == null)
+            ? serverError
+            : null;
+
+        return AuthScaffold(
+          title: 'Masuk ke FishPro',
+          scrollController: _scrollController,
+          formNote: successNote,
+          onPasswordHelpTap: isSubmitting ? null : widget.onForgotPassword,
+          primaryAction: AppPrimaryButton(
+            label: 'Masuk',
+            isLoading: isSubmitting,
+            enabled: !isSubmitting,
+            onPressed: _submit,
+          ),
+          bottomLink: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Belum punya akun? ',
+                style: AppTextStyles.body,
               ),
+              AppTextLink(
+                label: 'Daftar sekarang',
+                enabled: !isSubmitting,
+                onTap: _openRegister,
+              ),
+            ],
+          ),
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTextField(
+                  label: 'Nama pengguna atau nomor registrasi',
+                  hintText: 'REG-0412 atau admin_kkp',
+                  leadingIcon: LucideIcons.user,
+                  controller: _usernameController,
+                  focusNode: _usernameFocus,
+                  enabled: !isSubmitting,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.username],
+                  errorText: usernameError,
+                  onChanged: (_) {
+                    if (_localUsernameError != null) {
+                      setState(() => _localUsernameError = null);
+                    }
+                  },
+                  onSubmitted: (_) => _focusAndEnsureVisible(_passwordFocus),
+                ),
+                const SizedBox(height: 16),
+                AppPasswordField(
+                  label: 'Kata sandi',
+                  hintText: 'Masukkan kata sandi',
+                  controller: _passwordController,
+                  focusNode: _passwordFocus,
+                  enabled: !isSubmitting,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  errorText: passwordError,
+                  onChanged: (_) {
+                    if (_localPasswordError != null) {
+                      setState(() => _localPasswordError = null);
+                    }
+                  },
+                  onSubmitted: (_) => _submit(),
+                ),
+                if (generalError != null) ...[
+                  const SizedBox(height: 6),
+                  FieldError(message: generalError),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppCheckbox(
+                        value: _rememberMe,
+                        enabled: !isSubmitting,
+                        label: 'Ingat saya selama 30 hari',
+                        onChanged: (val) => setState(() => _rememberMe = val),
+                      ),
+                    ),
+                    if (widget.onForgotPassword != null) ...[
+                      const SizedBox(width: 8),
+                      AppTextLink(
+                        label: 'Lupa kata sandi?',
+                        enabled: !isSubmitting,
+                        onTap: widget.onForgotPassword,
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.criticalRed.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.criticalRed.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: AppTheme.criticalRed,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: AppTheme.criticalRed,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

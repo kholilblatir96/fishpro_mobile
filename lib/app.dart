@@ -60,6 +60,7 @@ class _FishProAppState extends State<FishProApp> {
     return MaterialApp(
       title: 'FishPro Mobile',
       debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.light,
       theme: AppTheme.lightTheme,
       home: ListenableBuilder(
         listenable: _authController,

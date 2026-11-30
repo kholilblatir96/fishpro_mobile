@@ -21,6 +21,7 @@ class AuthController extends ChangeNotifier {
   StoredSession? _session;
   bool _isSubmitting = false;
   String? _errorMessage;
+  String? _successNote;
   Map<String, String> _fieldErrors = const {};
 
   AuthStatus get status => _status;
@@ -28,6 +29,7 @@ class AuthController extends ChangeNotifier {
   MobileRole? get role => MobileRole.tryFromApi(_session?.role);
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
+  String? get successNote => _successNote;
   Map<String, String> get fieldErrors => _fieldErrors;
 
   /// Checks persisted token on app startup.
@@ -98,10 +100,18 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSuccessNote(String? note) {
+    _successNote = note;
+    notifyListeners();
+  }
+
   void clearError() {
-    if (_errorMessage == null && _fieldErrors.isEmpty) return;
+    if (_errorMessage == null && _fieldErrors.isEmpty && _successNote == null) {
+      return;
+    }
     _errorMessage = null;
     _fieldErrors = const {};
+    _successNote = null;
     notifyListeners();
   }
 }
