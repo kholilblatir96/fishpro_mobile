@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../../core/storage/session_storage.dart';
+import '../data/auth_repository.dart';
+import '../data/models/auth_models.dart';
+
+enum AuthStatus {
+  checking,
+  unauthenticated,
+  authenticated,
+}
+
+/// Manages authentication state and transitions across the app.
+class AuthController extends ChangeNotifier {
+  AuthController({required this._authRepository});
+
+  final AuthRepository _authRepository;
+
+  AuthStatus _status = AuthStatus.checking;
+  StoredSession? _session;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+  Map<String, String> _fieldErrors = const {};
+
+  AuthStatus get status => _status;
+  StoredSession? get session => _session;
+  MobileRole? get role => MobileRole.tryFromApi(_session?.role);
+  bool get isSubmitting => _isSubmitting;
+  String? get errorMessage => _errorMessage;
+  Map<String, String> get fieldErrors => _fieldErrors;
+
+  /// Checks persisted token on app startup.
+  Future<void> initialize() async {
+    _status = AuthStatus.checking;
+    notifyListeners();
+
+    final restored = await _authRepository.restoreSession();
+    if (restored != null) {
+      _session = restored;
+      _status = AuthStatus.authenticated;
+    } else {
+      _session = null;
+      _status = AuthStatus.unauthenticated;
+    }
+    notifyListeners();
+  }
+
+  Future<bool> login(LoginRequest request) async {
+    return _runAuthAction(() => _authRepository.login(request));
+  }
+
+  Future<bool> register(RegisterRequest request) async {
+    return _runAuthAction(() => _authRepository.register(request));
+  }
+
+  Future<bool> _runAuthAction(Future<StoredSession> Function() action) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    _fieldErrors = const {};
+    notifyListeners();
+
+    try {
+      final session = await action();
+      _session = session;
+      _status = AuthStatus.authenticated;
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _fieldErrors = e.fieldErrors;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Terjadi kesalahan yang tidak terduga.';
+      return false;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> logout() async {
+    _isSubmitting = true;
+    notifyListeners();
+    await _authRepository.logout();
+    _session = null;
+    _status = AuthStatus.unauthenticated;
+    _errorMessage = null;
+    _fieldErrors = const {};
+    _isSubmitting = false;
+    notifyListeners();
+  }
+
+  void handleSessionExpired() {
+    _session = null;
+    _status = AuthStatus.unauthenticated;
+    _errorMessage = 'Sesi Anda telah berakhir. Silakan login kembali.';
+    _fieldErrors = const {};
+    notifyListeners();
+  }
+
+  void clearError() {
+    if (_errorMessage == null && _fieldErrors.isEmpty) return;
+    _errorMessage = null;
+    _fieldErrors = const {};
+    notifyListeners();
+  }
+}
