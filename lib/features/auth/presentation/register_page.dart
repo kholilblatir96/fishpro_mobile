@@ -1,113 +1,119 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/app_text_styles.dart';
+import '../../../core/design/widgets/app_checkbox.dart';
+import '../../../core/design/widgets/app_option_card.dart';
+import '../../../core/design/widgets/app_password_field.dart';
+import '../../../core/design/widgets/app_primary_button.dart';
+import '../../../core/design/widgets/app_select_field.dart';
+import '../../../core/design/widgets/app_text_field.dart';
+import '../../../core/design/widgets/app_text_link.dart';
+import '../../../core/design/widgets/auth_scaffold.dart';
+import '../../../core/design/widgets/field_error.dart';
+import '../../../core/design/widgets/step_indicator.dart';
 import '../data/models/auth_models.dart';
 import 'auth_controller.dart';
+import 'register_wizard_controller.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({
     super.key,
     required this.authController,
+    this.onPasswordHelp,
   });
 
   final AuthController authController;
+  final VoidCallback? onPasswordHelp;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final _step1FormKey = GlobalKey<FormState>();
-  final _step2FormKey = GlobalKey<FormState>();
-  final _step3FormKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
+  final _titleFocusNode = FocusNode();
+  late final RegisterWizardController _wizard;
 
-  final _usernameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _fullNameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _shipCodeController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _passwordConfirmController = TextEditingController();
-
-  int _currentStep = 0;
-  MobileRole _selectedRole = MobileRole.owner;
-  OwnerType _ownerType = OwnerType.individual;
-  bool _obscurePassword = true;
-  bool _obscureConfirm = true;
-
-  static const _stepTitles = [
-    'Peran & Akun',
-    'Profil & Kapal',
-    'Keamanan Akun',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _wizard = RegisterWizardController();
+  }
 
   @override
   void dispose() {
-    _usernameController.dispose();
-    _emailController.dispose();
-    _fullNameController.dispose();
-    _phoneController.dispose();
-    _addressController.dispose();
-    _shipCodeController.dispose();
-    _passwordController.dispose();
-    _passwordConfirmController.dispose();
+    _scrollController.dispose();
+    _titleFocusNode.dispose();
+    _wizard.dispose();
     super.dispose();
   }
 
-  void _nextStep() {
+  void _focusAndEnsureVisible(FocusNode node) {
+    node.requestFocus();
+    final ctx = node.context;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.3,
+        duration: Duration.zero,
+      );
+    }
+  }
+
+  void _onStepChanged(int targetStep) {
+    FocusScope.of(context).unfocus();
+    _wizard.goToStep(targetStep);
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+    final stepNum = targetStep + 1;
+    final stepName = RegisterWizardController.stepTitles[targetStep];
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Langkah $stepNum dari 3, $stepName',
+      TextDirection.ltr,
+    );
+    _titleFocusNode.requestFocus();
+  }
+
+  void _handleNext() {
     widget.authController.clearError();
-    if (_currentStep == 0) {
-      if (!(_step1FormKey.currentState?.validate() ?? false)) return;
-      setState(() => _currentStep = 1);
+    if (_wizard.currentStep == 0) {
+      if (!_wizard.validateStep1()) return;
+      _onStepChanged(1);
       return;
     }
-    if (_currentStep == 1) {
-      if (!(_step2FormKey.currentState?.validate() ?? false)) return;
-      setState(() => _currentStep = 2);
+
+    if (_wizard.currentStep == 1) {
+      final invalidFocus = _wizard.validateStep2();
+      if (invalidFocus != null) {
+        _focusAndEnsureVisible(invalidFocus);
+        return;
+      }
+      _onStepChanged(2);
     }
   }
 
-  void _previousStep() {
-    if (_currentStep == 0) return;
-    widget.authController.clearError();
-    setState(() => _currentStep -= 1);
-  }
-
-  int? _stepForFieldErrors(Map<String, String> fieldErrors) {
-    const step1Fields = {'username', 'email', 'role'};
-    const step2Fields = {
-      'full_name',
-      'phone',
-      'owner_type',
-      'ship_code',
-      'address',
-    };
-
-    for (final key in fieldErrors.keys) {
-      if (step1Fields.contains(key)) return 0;
-      if (step2Fields.contains(key)) return 1;
+  void _handleBack() {
+    if (_wizard.currentStep > 0) {
+      widget.authController.clearError();
+      _onStepChanged(_wizard.currentStep - 1);
     }
-    return null;
   }
 
-  Future<void> _submit() async {
-    if (!(_step3FormKey.currentState?.validate() ?? false)) return;
+  Future<void> _handleSubmit() async {
+    final invalidFocus = _wizard.validateStep3();
+    if (invalidFocus != null) {
+      _focusAndEnsureVisible(invalidFocus);
+      return;
+    }
+    if (_wizard.hasStep3Errors) return;
+
     FocusScope.of(context).unfocus();
-
     final success = await widget.authController.register(
-      RegisterRequest(
-        username: _usernameController.text,
-        email: _emailController.text,
-        password: _passwordController.text,
-        passwordConfirm: _passwordConfirmController.text,
-        role: _selectedRole,
-        fullName: _fullNameController.text,
-        phone: _phoneController.text,
-        address: _addressController.text,
-        shipCode: _shipCodeController.text,
-        ownerType: _ownerType,
-      ),
+      _wizard.buildRequest(),
     );
 
     if (!mounted) return;
@@ -117,68 +123,73 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    final targetStep = _stepForFieldErrors(widget.authController.fieldErrors);
-    if (targetStep != null && targetStep != _currentStep) {
-      setState(() => _currentStep = targetStep);
+    final targetStep =
+        _wizard.stepForServerErrors(widget.authController.fieldErrors);
+    if (targetStep != null && targetStep != _wizard.currentStep) {
+      _onStepChanged(targetStep);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.authController,
+      listenable: Listenable.merge([widget.authController, _wizard]),
       builder: (context, _) {
         final isSubmitting = widget.authController.isSubmitting;
-        final errorMessage = widget.authController.errorMessage;
+        final serverError = widget.authController.errorMessage;
         final fieldErrors = widget.authController.fieldErrors;
+        final step = _wizard.currentStep;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Daftar Akun Baru'),
-          ),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Column(
-                  children: [
-                    _WizardHeader(
-                      currentStep: _currentStep,
-                      titles: _stepTitles,
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (errorMessage != null) ...[
-                              _ErrorBox(message: errorMessage),
-                              const SizedBox(height: 16),
-                            ],
-                            IndexedStack(
-                              index: _currentStep,
-                              children: [
-                                _buildStep1(isSubmitting, fieldErrors),
-                                _buildStep2(isSubmitting, fieldErrors),
-                                _buildStep3(isSubmitting, fieldErrors),
-                              ],
-                            ),
-                          ],
-                        ),
+        return PopScope(
+          canPop: step == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && step > 0 && !isSubmitting) {
+              _handleBack();
+            }
+          },
+          child: AuthScaffold(
+            title: 'Buat akun FishPro',
+            titleFocusNode: _titleFocusNode,
+            scrollController: _scrollController,
+            onPasswordHelpTap: isSubmitting ? null : widget.onPasswordHelp,
+            headerExtra: StepIndicator(
+              currentStep: step + 1,
+              totalSteps: 3,
+              stepTitle: _wizard.currentStepTitle,
+            ),
+            primaryAction: AppPrimaryButton(
+              label: step == 2 ? 'Daftar' : 'Lanjut',
+              isLoading: step == 2 && isSubmitting,
+              enabled: !isSubmitting,
+              onPressed: step == 2 ? _handleSubmit : _handleNext,
+            ),
+            bottomLink: step == 0
+                ? Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Sudah punya akun? ',
+                        style: AppTextStyles.body,
                       ),
-                    ),
-                    _WizardBottomBar(
-                      currentStep: _currentStep,
-                      totalSteps: _stepTitles.length,
-                      isSubmitting: isSubmitting,
-                      onBack: _previousStep,
-                      onNext: _nextStep,
-                      onSubmit: _submit,
-                    ),
-                  ],
-                ),
-              ),
+                      AppTextLink(
+                        label: 'Masuk',
+                        enabled: !isSubmitting,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  )
+                : AppTextLink(
+                    label: 'Kembali',
+                    enabled: !isSubmitting,
+                    onTap: _handleBack,
+                  ),
+            child: AutofillGroup(
+              child: switch (step) {
+                0 => _buildStep1(isSubmitting),
+                1 => _buildStep2(isSubmitting, fieldErrors),
+                _ => _buildStep3(isSubmitting, fieldErrors, serverError),
+              },
             ),
           ),
         );
@@ -186,445 +197,195 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildStep1(bool isSubmitting, Map<String, String> fieldErrors) {
-    return Form(
-      key: _step1FormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Pilih Peran Anda',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.deepSea,
-                ),
-          ),
-          const SizedBox(height: 10),
-          SegmentedButton<MobileRole>(
-            segments: const [
-              ButtonSegment(
-                value: MobileRole.owner,
-                label: Text('Pemilik Kapal'),
-                icon: Icon(Icons.business_center_outlined),
-              ),
-              ButtonSegment(
-                value: MobileRole.captain,
-                label: Text('Nahkoda'),
-                icon: Icon(Icons.directions_boat_outlined),
-              ),
-            ],
-            selected: {_selectedRole},
-            onSelectionChanged: isSubmitting
-                ? null
-                : (selection) {
-                    setState(() => _selectedRole = selection.first);
-                  },
-          ),
-          const SizedBox(height: 20),
-          TextFormField(
-            controller: _usernameController,
-            enabled: !isSubmitting,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Username *',
-              prefixIcon: const Icon(Icons.person_outline_rounded),
-              errorText: fieldErrors['username'],
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Username wajib diisi.';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _emailController,
-            enabled: !isSubmitting,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _nextStep(),
-            decoration: InputDecoration(
-              labelText: 'Email *',
-              prefixIcon: const Icon(Icons.email_outlined),
-              errorText: fieldErrors['email'],
-            ),
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) {
-                return 'Email wajib diisi.';
-              }
-              if (!trimmed.contains('@') || !trimmed.contains('.')) {
-                return 'Format email tidak valid.';
-              }
-              return null;
-            },
-          ),
-        ],
-      ),
+  Widget _buildStep1(bool isSubmitting) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppOptionCard(
+          label: 'Pemilik kapal',
+          selected: _wizard.selectedRole == MobileRole.owner,
+          enabled: !isSubmitting,
+          onTap: () => _wizard.selectRole(MobileRole.owner),
+        ),
+        const SizedBox(height: 12),
+        AppOptionCard(
+          label: 'Nahkoda',
+          selected: _wizard.selectedRole == MobileRole.captain,
+          enabled: !isSubmitting,
+          onTap: () => _wizard.selectRole(MobileRole.captain),
+        ),
+        FieldError(message: _wizard.roleError),
+      ],
     );
   }
 
   Widget _buildStep2(bool isSubmitting, Map<String, String> fieldErrors) {
-    return Form(
-      key: _step2FormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextFormField(
-            controller: _fullNameController,
-            enabled: !isSubmitting,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Nama Lengkap',
-              prefixIcon: const Icon(Icons.badge_outlined),
-              errorText: fieldErrors['full_name'],
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _phoneController,
-            enabled: !isSubmitting,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Nomor Telepon',
-              prefixIcon: const Icon(Icons.phone_outlined),
-              errorText: fieldErrors['phone'],
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (_selectedRole == MobileRole.owner) ...[
-            DropdownButtonFormField<OwnerType>(
-              initialValue: _ownerType,
-              decoration: const InputDecoration(
-                labelText: 'Tipe Pemilik',
-                prefixIcon: Icon(Icons.apartment_outlined),
-              ),
-              items: OwnerType.values
-                  .map(
-                    (type) => DropdownMenuItem(
-                      value: type,
-                      child: Text(type.label),
-                    ),
-                  )
-                  .toList(),
-              onChanged: isSubmitting
-                  ? null
-                  : (val) {
-                      if (val != null) {
-                        setState(() => _ownerType = val);
-                      }
-                    },
-            ),
-            const SizedBox(height: 14),
-          ],
-          TextFormField(
-            controller: _shipCodeController,
-            enabled: !isSubmitting,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'No. Registrasi Kapal (Opsional)',
-              hintText: 'Contoh: REG-0412',
-              prefixIcon: const Icon(Icons.confirmation_number_outlined),
-              errorText: fieldErrors['ship_code'],
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _addressController,
-            enabled: !isSubmitting,
-            maxLines: 2,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              labelText: 'Alamat (Opsional)',
-              prefixIcon: const Icon(Icons.location_on_outlined),
-              errorText: fieldErrors['address'],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep3(bool isSubmitting, Map<String, String> fieldErrors) {
-    return Form(
-      key: _step3FormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryOcean.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppTheme.primaryOcean.withValues(alpha: 0.16),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  color: AppTheme.primaryOcean,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Mendaftar sebagai ${_selectedRole.label} (@${_usernameController.text.trim()})',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.deepSea,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: _passwordController,
-            enabled: !isSubmitting,
-            obscureText: _obscurePassword,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Kata Sandi *',
-              helperText: 'Minimal 8 karakter',
-              prefixIcon: const Icon(Icons.lock_outline_rounded),
-              errorText: fieldErrors['password'],
-              suffixIcon: IconButton(
-                onPressed: () {
-                  setState(() => _obscurePassword = !_obscurePassword);
-                },
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-              ),
-            ),
-            validator: (value) {
-              if (value == null || value.length < 8) {
-                return 'Kata sandi minimal 8 karakter.';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _passwordConfirmController,
-            enabled: !isSubmitting,
-            obscureText: _obscureConfirm,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              labelText: 'Konfirmasi Kata Sandi *',
-              prefixIcon: const Icon(Icons.lock_reset_outlined),
-              errorText: fieldErrors['password_confirm'],
-              suffixIcon: IconButton(
-                onPressed: () {
-                  setState(() => _obscureConfirm = !_obscureConfirm);
-                },
-                icon: Icon(
-                  _obscureConfirm
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-              ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Konfirmasi kata sandi wajib diisi.';
-              }
-              if (value != _passwordController.text) {
-                return 'Konfirmasi kata sandi tidak cocok.';
-              }
-              return null;
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WizardHeader extends StatelessWidget {
-  const _WizardHeader({
-    required this.currentStep,
-    required this.titles,
-  });
-
-  final int currentStep;
-  final List<String> titles;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: List.generate(titles.length, (index) {
-              final isActive = index == currentStep;
-              final isCompleted = index < currentStep;
-              final circleColor = isCompleted
-                  ? AppTheme.safeGreen
-                  : isActive
-                      ? AppTheme.primaryOcean
-                      : Colors.blueGrey.shade200;
-
-              return Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: isCompleted
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 16,
-                              color: Colors.white,
-                            )
-                          : Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: isActive
-                                    ? Colors.white
-                                    : Colors.blueGrey.shade700,
-                              ),
-                            ),
-                    ),
-                    if (index < titles.length - 1)
-                      Expanded(
-                        child: Container(
-                          height: 3,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: isCompleted
-                                ? AppTheme.safeGreen
-                                : Colors.blueGrey.shade100,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Langkah ${currentStep + 1} dari ${titles.length}: ${titles[currentStep]}',
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.deepSea,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WizardBottomBar extends StatelessWidget {
-  const _WizardBottomBar({
-    required this.currentStep,
-    required this.totalSteps,
-    required this.isSubmitting,
-    required this.onBack,
-    required this.onNext,
-    required this.onSubmit,
-  });
-
-  final int currentStep;
-  final int totalSteps;
-  final bool isSubmitting;
-  final VoidCallback onBack;
-  final VoidCallback onNext;
-  final VoidCallback onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLastStep = currentStep == totalSteps - 1;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.blueGrey.shade100)),
-      ),
-      child: Row(
-        children: [
-          if (currentStep > 0) ...[
-            Expanded(
-              child: OutlinedButton(
-                onPressed: isSubmitting ? null : onBack,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('Kembali'),
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            flex: 2,
-            child: FilledButton(
-              onPressed: isSubmitting ? null : (isLastStep ? onSubmit : onNext),
-              child: isSubmitting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(isLastStep ? 'Buat Akun' : 'Lanjut'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.criticalRed.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.criticalRed.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        message,
-        style: const TextStyle(
-          color: AppTheme.criticalRed,
-          fontSize: 13.5,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTextField(
+          label: 'Username *',
+          hintText: 'Contoh: nahkoda_01',
+          leadingIcon: LucideIcons.user,
+          controller: _wizard.usernameController,
+          focusNode: _wizard.usernameFocus,
+          enabled: !isSubmitting,
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.none,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.username],
+          errorText: _wizard.usernameError ?? fieldErrors['username'],
+          onChanged: (_) => _wizard.clearFieldError('username'),
+          onSubmitted: (_) => _focusAndEnsureVisible(_wizard.emailFocus),
         ),
-      ),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: 'Email *',
+          hintText: 'nama@email.com',
+          leadingIcon: LucideIcons.mail,
+          controller: _wizard.emailController,
+          focusNode: _wizard.emailFocus,
+          enabled: !isSubmitting,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          errorText: _wizard.emailError ?? fieldErrors['email'],
+          onChanged: (_) => _wizard.clearFieldError('email'),
+          onSubmitted: (_) => _focusAndEnsureVisible(_wizard.fullNameFocus),
+        ),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: 'Nama lengkap',
+          hintText: 'Nama sesuai identitas',
+          leadingIcon: LucideIcons.user,
+          controller: _wizard.fullNameController,
+          focusNode: _wizard.fullNameFocus,
+          enabled: !isSubmitting,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          errorText: fieldErrors['full_name'],
+          onSubmitted: (_) => _focusAndEnsureVisible(_wizard.phoneFocus),
+        ),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: 'Nomor telepon',
+          hintText: '08xxxxxxxxxx',
+          leadingIcon: LucideIcons.phone,
+          controller: _wizard.phoneController,
+          focusNode: _wizard.phoneFocus,
+          enabled: !isSubmitting,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          errorText: fieldErrors['phone'],
+          onSubmitted: (_) => _focusAndEnsureVisible(_wizard.shipCodeFocus),
+        ),
+        const SizedBox(height: 16),
+        if (_wizard.selectedRole == MobileRole.owner) ...[
+          AppSelectField<OwnerType>(
+            label: 'Tipe pemilik',
+            value: _wizard.ownerType,
+            leadingIcon: LucideIcons.building2,
+            enabled: !isSubmitting,
+            options: OwnerType.values
+                .map(
+                  (t) => AppSelectOption(value: t, label: t.label),
+                )
+                .toList(),
+            onChanged: _wizard.selectOwnerType,
+          ),
+          const SizedBox(height: 16),
+        ],
+        AppTextField(
+          label: 'Nomor registrasi kapal (opsional)',
+          hintText: 'REG-0412',
+          leadingIcon: LucideIcons.creditCard,
+          controller: _wizard.shipCodeController,
+          focusNode: _wizard.shipCodeFocus,
+          enabled: !isSubmitting,
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.next,
+          errorText: fieldErrors['ship_code'],
+          onSubmitted: (_) => _focusAndEnsureVisible(_wizard.addressFocus),
+        ),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: 'Alamat (opsional)',
+          hintText: 'Alamat domisili atau pelabuhan',
+          leadingIcon: LucideIcons.mapPin,
+          controller: _wizard.addressController,
+          focusNode: _wizard.addressFocus,
+          enabled: !isSubmitting,
+          maxLines: 2,
+          textInputAction: TextInputAction.done,
+          errorText: fieldErrors['address'],
+          onSubmitted: (_) => _handleNext(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStep3(
+    bool isSubmitting,
+    Map<String, String> fieldErrors,
+    String? serverError,
+  ) {
+    final passwordError = _wizard.passwordError ?? fieldErrors['password'];
+    final confirmError =
+        _wizard.passwordConfirmError ?? fieldErrors['password_confirm'];
+    final generalError = (passwordError == null && confirmError == null)
+        ? serverError
+        : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppPasswordField(
+          label: 'Kata sandi',
+          hintText: 'Minimal 8 karakter',
+          controller: _wizard.passwordController,
+          focusNode: _wizard.passwordFocus,
+          enabled: !isSubmitting,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          errorText: passwordError,
+          onChanged: (_) => _wizard.clearFieldError('password'),
+          onSubmitted: (_) =>
+              _focusAndEnsureVisible(_wizard.passwordConfirmFocus),
+        ),
+        const SizedBox(height: 16),
+        AppPasswordField(
+          label: 'Ulangi kata sandi',
+          hintText: 'Ketik ulang kata sandi',
+          controller: _wizard.passwordConfirmController,
+          focusNode: _wizard.passwordConfirmFocus,
+          enabled: !isSubmitting,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.newPassword],
+          errorText: confirmError,
+          onChanged: (_) => _wizard.clearFieldError('password_confirm'),
+          onSubmitted: (_) => _handleSubmit(),
+        ),
+        const SizedBox(height: 14),
+        AppCheckbox(
+          value: _wizard.agreedTerms,
+          enabled: !isSubmitting,
+          label:
+              'Data saya benar dan saya setuju dengan ketentuan penggunaan',
+          errorText: _wizard.termsError,
+          onChanged: _wizard.setAgreedTerms,
+        ),
+        if (generalError != null) ...[
+          const SizedBox(height: 6),
+          FieldError(message: generalError),
+        ],
+      ],
     );
   }
 }
