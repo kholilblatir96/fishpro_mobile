@@ -241,9 +241,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Daftar Akun Baru'), findsOneWidget);
+    expect(find.text('Langkah 1 dari 3: Peran & Akun'), findsOneWidget);
     expect(find.text('Pemilik Kapal'), findsOneWidget);
     expect(find.text('Nahkoda'), findsOneWidget);
     expect(find.text('Admin'), findsNothing);
     expect(find.text('Regulator'), findsNothing);
+
+    // Fill step 1 and advance through wizard
+    await tester.enterText(find.byType(TextFormField).at(0), 'owner_baru');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'owner@fishpro.id',
+    );
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Langkah 2 dari 3: Profil & Kapal'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Langkah 3 dari 3: Keamanan Akun'), findsOneWidget);
+    expect(find.text('Buat Akun'), findsOneWidget);
   });
 }

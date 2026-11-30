@@ -36,19 +36,32 @@ class ApiException implements Exception {
       );
     }
 
+    // Prioritize the actual response payload from fco-b for any HTTP status.
+    if (data is Map<String, dynamic>) {
+      final parsed = _parseErrorPayload(data);
+      if (parsed.message.isNotEmpty) {
+        return ApiException(
+          statusCode: statusCode,
+          message: parsed.message,
+          fieldErrors: parsed.fieldErrors,
+        );
+      }
+    } else if (data is List && data.isNotEmpty) {
+      return ApiException(
+        statusCode: statusCode,
+        message: data.first.toString(),
+      );
+    } else if (data is String && data.trim().isNotEmpty) {
+      return ApiException(
+        statusCode: statusCode,
+        message: data.trim(),
+      );
+    }
+
     if (statusCode == 429) {
       return const ApiException(
         statusCode: 429,
         message: 'Terlalu banyak percobaan. Silakan tunggu sebentar lalu coba lagi.',
-      );
-    }
-
-    if (data is Map<String, dynamic>) {
-      final parsed = _parseErrorPayload(data);
-      return ApiException(
-        statusCode: statusCode,
-        message: parsed.message,
-        fieldErrors: parsed.fieldErrors,
       );
     }
 
@@ -90,24 +103,39 @@ class ApiException implements Exception {
     }
 
     if (rawError is Map<String, dynamic>) {
-      rawError.forEach((key, value) {
-        if (value is List && value.isNotEmpty) {
-          fieldErrors[key] = value.first.toString();
-        } else if (value != null) {
-          fieldErrors[key] = value.toString();
-        }
-      });
-
+      _extractFieldErrors(rawError, fieldErrors);
       final firstMessage = fieldErrors.values.isNotEmpty
           ? fieldErrors.values.first
-          : 'Data yang dikirim belum valid.';
+          : '';
+      return (message: firstMessage, fieldErrors: fieldErrors);
+    }
+
+    if (rawError == null) {
+      _extractFieldErrors(data, fieldErrors);
+      final firstMessage = fieldErrors.values.isNotEmpty
+          ? fieldErrors.values.first
+          : '';
       return (message: firstMessage, fieldErrors: fieldErrors);
     }
 
     return (
-      message: 'Permintaan gagal diproses oleh server.',
+      message: '',
       fieldErrors: fieldErrors,
     );
+  }
+
+  static void _extractFieldErrors(
+    Map<String, dynamic> source,
+    Map<String, String> target,
+  ) {
+    source.forEach((key, value) {
+      if (key == 'status' || key == 'success') return;
+      if (value is List && value.isNotEmpty) {
+        target[key] = value.first.toString();
+      } else if (value is String && value.isNotEmpty) {
+        target[key] = value;
+      }
+    });
   }
 
   @override
