@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_colors.dart';
+import '../app_icons.dart';
 import '../app_spacing.dart';
 import 'app_text_field.dart';
 
@@ -48,7 +48,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       label: widget.label,
       controller: widget.controller,
       hintText: widget.hintText,
-      leadingIcon: LucideIcons.lock,
+      leadingIcon: AppIcons.lock,
       errorText: widget.errorText,
       focusNode: widget.focusNode,
       enabled: widget.enabled,
@@ -72,8 +72,8 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
             width: AppSpacing.minTouchTarget,
             height: AppSpacing.minTouchTarget,
             child: Center(
-              child: Icon(
-                _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
+              child: AppIcon(
+                _obscure ? AppIcons.eye : AppIcons.eyeOff,
                 size: AppSpacing.iconSize,
                 color: AppColors.textSecondary,
               ),

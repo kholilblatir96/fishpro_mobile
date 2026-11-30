@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_colors.dart';
+import '../app_icons.dart';
 import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
@@ -36,7 +36,7 @@ class AppSelectField<T> extends StatelessWidget {
   final T? value;
   final List<AppSelectOption<T>> options;
   final ValueChanged<T> onChanged;
-  final IconData? leadingIcon;
+  final String? leadingIcon;
   final String? hintText;
   final String? errorText;
   final bool enabled;
@@ -127,8 +127,8 @@ class AppSelectField<T> extends StatelessWidget {
                     if (leadingIcon != null)
                       Padding(
                         padding: const EdgeInsets.only(left: 14, right: 10),
-                        child: Icon(
-                          leadingIcon,
+                        child: AppIcon(
+                          leadingIcon!,
                           size: AppSpacing.iconSize,
                           color: AppColors.textSecondary,
                         ),
@@ -145,10 +145,10 @@ class AppSelectField<T> extends StatelessWidget {
                             : AppTextStyles.fieldHint,
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14),
-                      child: Icon(
-                        LucideIcons.chevronDown,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: AppIcon(
+                        AppIcons.chevronDown,
                         size: AppSpacing.iconSize,
                         color: AppColors.textSecondary,
                       ),

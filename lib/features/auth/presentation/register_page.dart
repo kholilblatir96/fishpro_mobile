@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/app_text_styles.dart';
 import '../../../core/design/widgets/app_checkbox.dart';
 import '../../../core/design/widgets/app_option_card.dart';
@@ -226,7 +226,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Username *',
           hintText: 'Contoh: nahkoda_01',
-          leadingIcon: LucideIcons.user,
+          leadingIcon: AppIcons.user,
           controller: _wizard.usernameController,
           focusNode: _wizard.usernameFocus,
           enabled: !isSubmitting,
@@ -243,7 +243,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Email *',
           hintText: 'nama@email.com',
-          leadingIcon: LucideIcons.mail,
+          leadingIcon: AppIcons.mail,
           controller: _wizard.emailController,
           focusNode: _wizard.emailFocus,
           enabled: !isSubmitting,
@@ -260,7 +260,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Nama lengkap',
           hintText: 'Nama sesuai identitas',
-          leadingIcon: LucideIcons.user,
+          leadingIcon: AppIcons.user,
           controller: _wizard.fullNameController,
           focusNode: _wizard.fullNameFocus,
           enabled: !isSubmitting,
@@ -274,7 +274,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Nomor telepon',
           hintText: '08xxxxxxxxxx',
-          leadingIcon: LucideIcons.phone,
+          leadingIcon: AppIcons.phone,
           controller: _wizard.phoneController,
           focusNode: _wizard.phoneFocus,
           enabled: !isSubmitting,
@@ -289,7 +289,7 @@ class _RegisterPageState extends State<RegisterPage> {
           AppSelectField<OwnerType>(
             label: 'Tipe pemilik',
             value: _wizard.ownerType,
-            leadingIcon: LucideIcons.building2,
+            leadingIcon: AppIcons.building,
             enabled: !isSubmitting,
             options: OwnerType.values
                 .map(
@@ -303,7 +303,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Nomor registrasi kapal (opsional)',
           hintText: 'REG-0412',
-          leadingIcon: LucideIcons.creditCard,
+          leadingIcon: AppIcons.idCard,
           controller: _wizard.shipCodeController,
           focusNode: _wizard.shipCodeFocus,
           enabled: !isSubmitting,
@@ -318,7 +318,7 @@ class _RegisterPageState extends State<RegisterPage> {
         AppTextField(
           label: 'Alamat (opsional)',
           hintText: 'Alamat domisili atau pelabuhan',
-          leadingIcon: LucideIcons.mapPin,
+          leadingIcon: AppIcons.mapPin,
           controller: _wizard.addressController,
           focusNode: _wizard.addressFocus,
           enabled: !isSubmitting,

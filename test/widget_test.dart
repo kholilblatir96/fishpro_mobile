@@ -69,6 +69,31 @@ class FakeAuthRepository extends AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<Map<String, dynamic>> requestPasswordReset(String identifier) async {
+    return {
+      'success': true,
+      'message': 'Kode OTP 6 digit telah kami kirim.',
+    };
+  }
+
+  @override
+  Future<String> verifyPasswordResetOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    return 'fake-reset-token';
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String identifier,
+    required String newPassword,
+    required String confirmPassword,
+    String? otp,
+    String? resetToken,
+  }) async {}
 }
 
 class FakeDashboardRepository extends DashboardRepository {
@@ -154,7 +179,7 @@ void main() {
     expect(MobileRole.tryFromApi(null), isNull);
   });
 
-  testWidgets('Login flow rejects non-mobile roles and routes owner & captain',
+  testWidgets('Login flow validates, rejects non-mobile roles, and routes owner & captain',
       (WidgetTester tester) async {
     final storage = InMemorySessionStorage();
     final authRepo = FakeAuthRepository(sessionStorage: storage);
@@ -172,16 +197,18 @@ void main() {
 
     expect(find.text('Masuk ke FishPro'), findsOneWidget);
 
+    // Validate empty submit
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Isi nama pengguna atau nomor registrasi.'),
+      findsOneWidget,
+    );
+
     // 1. Attempt login as admin -> rejected
     authRepo.roleToReturn = 'admin';
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'admin01',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'password123',
-    );
+    await tester.enterText(find.byType(TextField).at(0), 'admin01');
+    await tester.enterText(find.byType(TextField).at(1), 'password123');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
@@ -206,14 +233,8 @@ void main() {
 
     // 4. Login as captain -> CaptainDashboardPage
     authRepo.roleToReturn = 'captain';
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'REG-0412',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'password123',
-    );
+    await tester.enterText(find.byType(TextField).at(0), 'REG-0412');
+    await tester.enterText(find.byType(TextField).at(1), 'password123');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
@@ -222,7 +243,7 @@ void main() {
     expect(find.textContaining('Tuna Sirip Kuning'), findsOneWidget);
   });
 
-  testWidgets('Register page only exposes Pemilik Kapal and Nahkoda roles',
+  testWidgets('Register 3-step wizard validates per step and preserves state',
       (WidgetTester tester) async {
     final storage = InMemorySessionStorage();
     final authRepo = FakeAuthRepository(sessionStorage: storage);
@@ -237,31 +258,105 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Daftar Sekarang'));
+    await tester.tap(find.text('Daftar sekarang'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Daftar Akun Baru'), findsOneWidget);
-    expect(find.text('Langkah 1 dari 3: Peran & Akun'), findsOneWidget);
-    expect(find.text('Pemilik Kapal'), findsOneWidget);
+    expect(find.text('Buat akun FishPro'), findsOneWidget);
+    expect(find.text('Langkah 1 dari 3 · Peran'), findsOneWidget);
+    expect(find.text('Pemilik kapal'), findsOneWidget);
     expect(find.text('Nahkoda'), findsOneWidget);
     expect(find.text('Admin'), findsNothing);
-    expect(find.text('Regulator'), findsNothing);
 
-    // Fill step 1 and advance through wizard
-    await tester.enterText(find.byType(TextFormField).at(0), 'owner_baru');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'owner@fishpro.id',
+    // Step 1 -> Step 2
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Langkah 2 dari 3 · Data diri'), findsOneWidget);
+
+    // Step 2 validation blocks advancing when empty
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Username wajib diisi.'), findsOneWidget);
+    expect(find.text('Langkah 2 dari 3 · Data diri'), findsOneWidget);
+
+    // Fill required Step 2 fields
+    await tester.enterText(find.byType(TextField).at(0), 'owner_baru');
+    await tester.enterText(find.byType(TextField).at(1), 'owner@fishpro.id');
+
+    // Go back to Step 1 and return to Step 2 -> state preserved
+    await tester.ensureVisible(find.text('Kembali'));
+    await tester.tap(find.text('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Langkah 1 dari 3 · Peran'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('owner_baru'), findsOneWidget);
+
+    // Step 2 -> Step 3
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Langkah 3 dari 3 · Kata sandi'), findsOneWidget);
+    expect(find.text('Daftar'), findsOneWidget);
+  });
+
+  testWidgets('Forgot and Reset Password flow returns to Login with FormNote',
+      (WidgetTester tester) async {
+    final storage = InMemorySessionStorage();
+    final authRepo = FakeAuthRepository(sessionStorage: storage);
+    final authController = AuthController(authRepository: authRepo);
+
+    await tester.pumpWidget(
+      FishProApp(
+        sessionStorage: storage,
+        authController: authController,
+        dashboardRepository: FakeDashboardRepository(),
+      ),
     );
-    await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Langkah 2 dari 3: Profil & Kapal'), findsOneWidget);
+    await tester.tap(find.text('Lupa kata sandi?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lupa kata sandi?'), findsOneWidget);
 
-    await tester.tap(find.text('Lanjut'));
+    await tester.enterText(find.byType(TextField).at(0), 'REG-0412');
+    await tester.tap(find.text('Kirim tautan atur ulang'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Langkah 3 dari 3: Keamanan Akun'), findsOneWidget);
-    expect(find.text('Buat Akun'), findsOneWidget);
+    expect(find.text('Atur kata sandi baru'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '123456');
+    await tester.enterText(find.byType(TextField).at(1), 'rahasia123');
+    await tester.enterText(find.byType(TextField).at(2), 'rahasia123');
+    await tester.tap(find.text('Simpan kata sandi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke FishPro'), findsOneWidget);
+    expect(
+      find.text('Kata sandi diperbarui. Silakan masuk.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Login renders cleanly at 360dp width with 1.3 text scale',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final storage = InMemorySessionStorage();
+    final authRepo = FakeAuthRepository(sessionStorage: storage);
+    final authController = AuthController(authRepository: authRepo);
+
+    await tester.pumpWidget(
+      FishProApp(
+        sessionStorage: storage,
+        authController: authController,
+        dashboardRepository: FakeDashboardRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke FishPro'), findsOneWidget);
   });
 }

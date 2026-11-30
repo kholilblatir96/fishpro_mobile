@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
 import '../../../core/design/widgets/app_text_field.dart';
 import '../../../core/design/widgets/app_text_link.dart';
@@ -121,7 +121,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             AppTextField(
               label: 'Nama pengguna atau nomor registrasi',
               hintText: 'REG-0412 atau admin_kkp',
-              leadingIcon: LucideIcons.user,
+              leadingIcon: AppIcons.user,
               controller: _identifierController,
               focusNode: _identifierFocus,
               enabled: !_isSubmitting,

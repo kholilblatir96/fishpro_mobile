@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_colors.dart';
+import '../app_icons.dart';
 import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
@@ -28,10 +28,10 @@ class FormNote extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 1),
-              child: Icon(
-                LucideIcons.checkCircle,
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: AppIcon(
+                AppIcons.checkCircle,
                 size: AppSpacing.iconSize,
                 color: AppColors.success,
               ),

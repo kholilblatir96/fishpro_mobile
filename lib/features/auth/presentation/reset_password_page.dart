@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/widgets/app_password_field.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
 import '../../../core/design/widgets/app_text_field.dart';
@@ -163,7 +163,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             AppTextField(
               label: 'Kode OTP 6 digit',
               hintText: 'Masukkan 6 digit kode OTP',
-              leadingIcon: LucideIcons.keyRound,
+              leadingIcon: AppIcons.key,
               controller: _otpController,
               focusNode: _otpFocus,
               enabled: !_isSubmitting,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../app_colors.dart';
+import '../app_icons.dart';
 import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
@@ -55,8 +55,8 @@ class AppCheckbox extends StatelessWidget {
                       ),
                     ),
                     child: value
-                        ? const Icon(
-                            LucideIcons.check,
+                        ? AppIcon(
+                            AppIcons.check,
                             size: 14,
                             color: AppColors.background,
                           )

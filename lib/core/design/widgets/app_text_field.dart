@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../app_icons.dart';
 import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
@@ -34,7 +35,7 @@ class AppTextField extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final String? hintText;
-  final IconData? leadingIcon;
+  final String? leadingIcon;
   final String? errorText;
   final FocusNode? focusNode;
   final bool enabled;
@@ -141,8 +142,8 @@ class _AppTextFieldState extends State<AppTextField> {
                         right: 10,
                         top: widget.maxLines > 1 ? 16 : 0,
                       ),
-                      child: Icon(
-                        widget.leadingIcon,
+                      child: AppIcon(
+                        widget.leadingIcon!,
                         size: AppSpacing.iconSize,
                         color: AppColors.textSecondary,
                       ),

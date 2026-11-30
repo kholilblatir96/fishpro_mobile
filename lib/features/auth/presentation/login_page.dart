@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/widgets/app_checkbox.dart';
 import '../../../core/design/widgets/app_password_field.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
@@ -173,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                 AppTextField(
                   label: 'Nama pengguna atau nomor registrasi',
                   hintText: 'REG-0412 atau admin_kkp',
-                  leadingIcon: LucideIcons.user,
+                  leadingIcon: AppIcons.user,
                   controller: _usernameController,
                   focusNode: _usernameFocus,
                   enabled: !isSubmitting,
@@ -212,23 +212,45 @@ class _LoginPageState extends State<LoginPage> {
                   FieldError(message: generalError),
                 ],
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppCheckbox(
-                        value: _rememberMe,
-                        enabled: !isSubmitting,
-                        label: 'Ingat saya selama 30 hari',
-                        onChanged: (val) => setState(() => _rememberMe = val),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    AppTextLink(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final textScale = MediaQuery.textScalerOf(context).scale(1);
+                    final stackVertically =
+                        constraints.maxWidth < 340 || textScale > 1.15;
+
+                    final checkbox = AppCheckbox(
+                      value: _rememberMe,
+                      enabled: !isSubmitting,
+                      label: 'Ingat saya selama 30 hari',
+                      onChanged: (val) => setState(() => _rememberMe = val),
+                    );
+                    final forgotLink = AppTextLink(
                       label: 'Lupa kata sandi?',
                       enabled: !isSubmitting,
                       onTap: _openForgotPassword,
-                    ),
-                  ],
+                    );
+
+                    if (stackVertically) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          checkbox,
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: forgotLink,
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: checkbox),
+                        const SizedBox(width: 8),
+                        forgotLink,
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
