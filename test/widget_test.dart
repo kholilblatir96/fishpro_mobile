@@ -319,21 +319,21 @@ void main() {
     expect(find.text('Peran'), findsOneWidget);
     expect(find.text('Data diri'), findsOneWidget);
     expect(find.text('Kata sandi'), findsOneWidget);
-    expect(find.text('Daftar sebagai'), findsOneWidget);
+    expect(find.text('Daftar sebagai *'), findsOneWidget);
     expect(find.text('Pemilik kapal'), findsOneWidget);
     expect(find.text('Nahkoda'), findsOneWidget);
-    expect(find.text('Tipe pemilik'), findsNothing);
+    expect(find.text('Tipe pemilik *'), findsNothing);
     expect(find.text('Admin'), findsNothing);
 
     // Lanjut ditahan sebelum peran dipilih
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
-    expect(find.text('Daftar sebagai'), findsOneWidget);
+    expect(find.text('Daftar sebagai *'), findsOneWidget);
 
     // Pilih Pemilik kapal -> Tipe pemilik muncul
     await tester.tap(find.text('Pemilik kapal'));
     await tester.pumpAndSettle();
-    expect(find.text('Tipe pemilik'), findsOneWidget);
+    expect(find.text('Tipe pemilik *'), findsOneWidget);
 
     // Step 1 -> Step 2
     await tester.ensureVisible(find.text('Lanjut'));
@@ -350,12 +350,13 @@ void main() {
     // Fill required Step 2 fields
     await tester.enterText(find.byType(TextField).at(0), 'owner_baru');
     await tester.enterText(find.byType(TextField).at(1), 'owner@fishpro.id');
+    await tester.enterText(find.byType(TextField).at(4), 'REG-0412');
 
     // Go back to Step 1 and return to Step 2 -> state preserved
     await tester.ensureVisible(find.text('Kembali'));
     await tester.tap(find.text('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('Daftar sebagai'), findsOneWidget);
+    expect(find.text('Daftar sebagai *'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Lanjut'));
     await tester.tap(find.text('Lanjut'));

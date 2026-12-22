@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../../core/design/app_colors.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/app_text_styles.dart';
 import '../../../core/design/widgets/app_checkbox.dart';
@@ -36,6 +37,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _titleFocusNode = FocusNode();
   late final RegisterWizardController _wizard;
   bool _rolePicked = false;
+  String? _shipCodeError;
 
   @override
   void initState() {
@@ -89,8 +91,17 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (_wizard.currentStep == 1) {
       final invalidFocus = _wizard.validateStep2();
+      final shipCodeEmpty = _wizard.shipCodeController.text.trim().isEmpty;
+      setState(() {
+        _shipCodeError =
+            shipCodeEmpty ? 'Nomor registrasi kapal wajib diisi.' : null;
+      });
       if (invalidFocus != null) {
         _focusAndEnsureVisible(invalidFocus);
+        return;
+      }
+      if (shipCodeEmpty) {
+        _focusAndEnsureVisible(_wizard.shipCodeFocus);
         return;
       }
       _onStepChanged(2);
@@ -219,6 +230,21 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
+  Widget _buildRequiredSubtitle(String title) {
+    return Text.rich(
+      TextSpan(
+        style: AppTextStyles.subtitle,
+        children: [
+          TextSpan(text: '$title '),
+          TextSpan(
+            text: '*',
+            style: AppTextStyles.subtitle.copyWith(color: AppColors.error),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStep1(bool isSubmitting) {
     final isOwnerSelected =
         _rolePicked && _wizard.selectedRole == MobileRole.owner;
@@ -229,7 +255,7 @@ class _RegisterPageState extends State<RegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Daftar sebagai', style: AppTextStyles.subtitle),
+        _buildRequiredSubtitle('Daftar sebagai'),
         const SizedBox(height: 12),
         AppOptionCard(
           label: 'Pemilik kapal',
@@ -264,7 +290,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 18),
-                      const Text('Tipe pemilik', style: AppTextStyles.subtitle),
+                      _buildRequiredSubtitle('Tipe pemilik'),
                       const SizedBox(height: 12),
                       AppOptionCard(
                         label: 'Perorangan (pribadi)',
@@ -359,7 +385,7 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         const SizedBox(height: 16),
         AppTextField(
-          label: 'Nomor registrasi kapal (opsional)',
+          label: 'Nomor registrasi kapal *',
           hintText: 'REG-0412',
           leadingIcon: AppIcons.idCard,
           controller: _wizard.shipCodeController,
@@ -369,7 +395,12 @@ class _RegisterPageState extends State<RegisterPage> {
           enableSuggestions: false,
           textCapitalization: TextCapitalization.characters,
           textInputAction: TextInputAction.next,
-          errorText: fieldErrors['ship_code'],
+          errorText: _shipCodeError ?? fieldErrors['ship_code'],
+          onChanged: (_) {
+            if (_shipCodeError != null) {
+              setState(() => _shipCodeError = null);
+            }
+          },
           onSubmitted: (_) => _focusAndEnsureVisible(_wizard.addressFocus),
         ),
         const SizedBox(height: 16),
