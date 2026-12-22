@@ -64,24 +64,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Keluar Akun'),
-        content: const Text('Apakah Anda yakin ingin keluar dari FishPro?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
+    final confirmed = await showLogoutConfirmDialog(context);
+    if (confirmed) {
       await widget.authController.logout();
     }
   }
@@ -533,43 +517,59 @@ class _FleetFilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.darkChip : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.button),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.button),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: selected ? 16 : 13,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.darkChip : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 8,
-                height: 8,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: selected ? 9 : 8,
+                height: selected ? 9 : 8,
                 decoration: BoxDecoration(
                   color: dotColor,
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 7),
-              Text(
-                label,
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 style: TextStyle(
+                  fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: selected ? Colors.white : AppColors.textPrimary,
                 ),
+                child: Text(label),
               ),
               const SizedBox(width: 5),
-              Text(
-                '$count',
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 style: TextStyle(
+                  fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: selected
                       ? Colors.white.withValues(alpha: 0.72)
                       : AppColors.textSecondary,
                 ),
+                child: Text('$count'),
               ),
             ],
           ),

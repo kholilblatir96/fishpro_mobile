@@ -359,34 +359,45 @@ class _SegmentOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.darkChip : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.button),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.button),
-        child: Padding(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.darkChip : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                label,
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 style: TextStyle(
+                  fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: selected ? Colors.white : AppColors.textPrimary,
                 ),
+                child: Text(label),
               ),
               const SizedBox(width: 6),
-              Text(
-                '$count',
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 style: TextStyle(
+                  fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: selected
                       ? Colors.white.withValues(alpha: 0.72)
                       : AppColors.textSecondary,
                 ),
+                child: Text('$count'),
               ),
             ],
           ),
