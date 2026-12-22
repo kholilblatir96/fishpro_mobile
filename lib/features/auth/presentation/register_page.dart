@@ -195,6 +195,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       AppTextLink(
                         label: 'Masuk',
+                        fontSize: AppTextStyles.body.fontSize,
                         enabled: !isSubmitting,
                         onTap: () => Navigator.of(context).pop(),
                       ),
@@ -232,6 +233,7 @@ class _RegisterPageState extends State<RegisterPage> {
         const SizedBox(height: 12),
         AppOptionCard(
           label: 'Pemilik kapal',
+          icon: Icons.person_outline_rounded,
           selected: isOwnerSelected,
           enabled: !isSubmitting,
           onTap: () {
@@ -242,6 +244,7 @@ class _RegisterPageState extends State<RegisterPage> {
         const SizedBox(height: 12),
         AppOptionCard(
           label: 'Nahkoda',
+          icon: Icons.directions_boat_filled_rounded,
           selected: _rolePicked && _wizard.selectedRole == MobileRole.captain,
           enabled: !isSubmitting,
           onTap: () {
@@ -265,6 +268,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 12),
                       AppOptionCard(
                         label: 'Perorangan (pribadi)',
+                        icon: Icons.person_outline_rounded,
                         selected: _wizard.ownerType == OwnerType.individual,
                         enabled: !isSubmitting,
                         onTap: () =>
@@ -273,6 +277,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 12),
                       AppOptionCard(
                         label: 'Perusahaan',
+                        icon: Icons.business_rounded,
                         selected: _wizard.ownerType == OwnerType.company,
                         enabled: !isSubmitting,
                         onTap: () => _wizard.selectOwnerType(OwnerType.company),

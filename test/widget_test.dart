@@ -336,11 +336,13 @@ void main() {
     expect(find.text('Tipe pemilik'), findsOneWidget);
 
     // Step 1 -> Step 2
+    await tester.ensureVisible(find.text('Lanjut'));
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('Username *'), findsOneWidget);
 
     // Step 2 validation blocks advancing when empty
+    await tester.ensureVisible(find.text('Lanjut'));
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('Username wajib diisi.'), findsOneWidget);
@@ -355,11 +357,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Daftar sebagai'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Lanjut'));
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('owner_baru'), findsOneWidget);
 
     // Step 2 -> Step 3
+    await tester.ensureVisible(find.text('Lanjut'));
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('Daftar'), findsOneWidget);

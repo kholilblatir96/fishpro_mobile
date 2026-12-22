@@ -44,13 +44,8 @@ class AppTextLink extends StatelessWidget {
               label,
               style: AppTextStyles.link.copyWith(
                 fontSize: effectiveSize,
-                color: Colors.transparent,
-                shadows: [
-                  Shadow(
-                    color: effectiveColor,
-                    offset: const Offset(0, -3),
-                  ),
-                ],
+                height: 1.4,
+                color: effectiveColor,
                 decoration: TextDecoration.underline,
                 decorationColor: effectiveColor,
                 decorationThickness: 1.4,

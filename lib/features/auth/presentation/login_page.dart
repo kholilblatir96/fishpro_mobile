@@ -171,6 +171,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               AppTextLink(
                 label: 'Daftar sekarang',
+                fontSize: AppTextStyles.body.fontSize,
                 enabled: !isSubmitting,
                 onTap: _openRegister,
               ),
@@ -222,45 +223,23 @@ class _LoginPageState extends State<LoginPage> {
                   FieldError(message: generalError),
                 ],
                 const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(context).scale(1);
-                    final stackVertically =
-                        constraints.maxWidth < 340 || textScale > 1.15;
-
-                    final checkbox = AppCheckbox(
-                      value: _rememberMe,
-                      enabled: !isSubmitting,
-                      label: 'Ingat saya selama 30 hari',
-                      onChanged: (val) => setState(() => _rememberMe = val),
-                    );
-                    final forgotLink = AppTextLink(
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppCheckbox(
+                        value: _rememberMe,
+                        enabled: !isSubmitting,
+                        label: 'Ingat saya selama 30 hari',
+                        onChanged: (val) => setState(() => _rememberMe = val),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AppTextLink(
                       label: 'Lupa kata sandi?',
                       enabled: !isSubmitting,
                       onTap: _openForgotPassword,
-                    );
-
-                    if (stackVertically) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          checkbox,
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: forgotLink,
-                          ),
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      children: [
-                        Expanded(child: checkbox),
-                        const SizedBox(width: 8),
-                        forgotLink,
-                      ],
-                    );
-                  },
+                    ),
+                  ],
                 ),
               ],
             ),

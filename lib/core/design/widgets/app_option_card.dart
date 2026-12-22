@@ -11,12 +11,14 @@ class AppOptionCard extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
     this.enabled = true,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
   final bool enabled;
 
   @override
@@ -55,6 +57,14 @@ class AppOptionCard extends StatelessWidget {
           ),
           child: Row(
             children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 22,
+                  color: selected ? AppColors.accent : AppColors.textPrimary,
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Text(
                   label,

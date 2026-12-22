@@ -5,7 +5,6 @@ import '../app_colors.dart';
 import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
-import 'app_text_link.dart';
 import 'boat_illustration.dart';
 import 'form_note.dart';
 
@@ -52,102 +51,117 @@ class AuthScaffold extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.surface,
         resizeToAvoidBottomInset: true,
-        body: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                controller: scrollController,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _NavyBand(
-                      topSafe: topSafe,
-                      backgroundImage: backgroundImage,
-                    ),
-                    Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: Container(
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(AppRadius.sheetTop),
+        body: LayoutBuilder(
+          builder: (context, viewport) => SingleChildScrollView(
+            controller: scrollController,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: viewport.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NavyBand(
+                        topSafe: topSafe,
+                        backgroundImage: backgroundImage,
+                      ),
+                      Transform.translate(
+                        offset: const Offset(0, -24),
+                        child: Container(
+                          width: double.infinity,
+                          decoration: const BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(AppRadius.sheetTop),
+                            ),
                           ),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.sheetHorizontal,
-                          AppSpacing.sheetTop,
-                          AppSpacing.sheetHorizontal,
-                          8,
-                        ),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 460),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Focus(
-                                  focusNode: titleFocusNode,
-                                  child: Semantics(
-                                    header: true,
-                                    child: Text(
-                                      title,
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyles.title,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.sheetHorizontal,
+                            AppSpacing.sheetTop,
+                            AppSpacing.sheetHorizontal,
+                            8,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 400),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _SmoothEntrance(
+                                    delayMs: 40,
+                                    child: Focus(
+                                      focusNode: titleFocusNode,
+                                      child: Semantics(
+                                        header: true,
+                                        child: Text(
+                                          title,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.title,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (headerExtra != null) ...[
-                                  const SizedBox(height: 14),
-                                  headerExtra!,
-                                ],
-                                const SizedBox(height: AppSpacing.titleBottom),
-                                if (formNote != null &&
-                                    formNote!.isNotEmpty) ...[
-                                  FormNote(message: formNote!),
-                                  const SizedBox(height: 18),
-                                ],
-                                child,
-                                if (bottomLink != null) ...[
+                                  if (headerExtra != null) ...[
+                                    const SizedBox(height: 14),
+                                    _SmoothEntrance(
+                                      delayMs: 90,
+                                      child: headerExtra!,
+                                    ),
+                                  ],
+                                  const SizedBox(height: AppSpacing.titleBottom),
+                                  if (formNote != null &&
+                                      formNote!.isNotEmpty) ...[
+                                    _SmoothEntrance(
+                                      delayMs: 120,
+                                      child: FormNote(message: formNote!),
+                                    ),
+                                    const SizedBox(height: 18),
+                                  ],
+                                  _SmoothEntrance(
+                                    delayMs: 150,
+                                    child: child,
+                                  ),
                                   const SizedBox(height: 16),
-                                  Center(child: bottomLink!),
+                                  _SmoothEntrance(
+                                    delayMs: 210,
+                                    child: primaryAction,
+                                  ),
+                                  if (bottomLink != null) ...[
+                                    const SizedBox(height: 12),
+                                    _SmoothEntrance(
+                                      delayMs: 260,
+                                      child: Center(child: bottomLink!),
+                                    ),
+                                  ],
                                 ],
-                                const SizedBox(height: 24),
-                                _KkpFooter(
-                                  onPasswordHelpTap: onPasswordHelpTap,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Container(
-                width: double.infinity,
-                color: AppColors.surface,
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sheetHorizontal,
-                  10,
-                  AppSpacing.sheetHorizontal,
-                  12,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: primaryAction,
+                    ],
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sheetHorizontal,
+                      12,
+                      AppSpacing.sheetHorizontal,
+                      16,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: const _KkpFooter(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -189,57 +203,122 @@ class _NavyBand extends StatelessWidget {
             : null,
       ),
       padding: EdgeInsets.fromLTRB(16, topSafe + 8, 16, 28),
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          BoatIllustration(width: 140, height: 76),
-          SizedBox(height: 2),
-          Text(
-            'FishPro',
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+      child: _SmoothEntrance(
+        delayMs: 0,
+        offsetY: 10,
+        scaleFrom: 0.94,
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BoatIllustration(width: 140, height: 76),
+            SizedBox(height: 2),
+            Text(
+              'FishPro',
+              style: TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _KkpFooter extends StatelessWidget {
-  const _KkpFooter({this.onPasswordHelpTap});
+/// Remotion-inspired smooth spring/cubic staggered entrance.
+class _SmoothEntrance extends StatefulWidget {
+  const _SmoothEntrance({
+    required this.child,
+    this.delayMs = 0,
+    this.offsetY = 16,
+    this.scaleFrom = 1.0,
+  });
 
-  final VoidCallback? onPasswordHelpTap;
+  final Widget child;
+  final int delayMs;
+  final double offsetY;
+  final double scaleFrom;
+
+  @override
+  State<_SmoothEntrance> createState() => _SmoothEntranceState();
+}
+
+class _SmoothEntranceState extends State<_SmoothEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+    );
+    if (widget.delayMs == 0) {
+      _controller.forward();
+    } else {
+      Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                '© 2026 Kementerian Kelautan dan Perikanan RI',
-                style: AppTextStyles.footer,
-              ),
-            ),
-            if (onPasswordHelpTap != null) ...[
-              const SizedBox(width: 8),
-              AppTextLink(
-                label: 'Bantuan sandi',
-                fontSize: 12.5,
-                onTap: onPasswordHelpTap,
-              ),
-            ],
-          ],
-        ),
-      ],
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    return AnimatedBuilder(
+      animation: curved,
+      builder: (context, child) {
+        final v = curved.value;
+        final scale = widget.scaleFrom + (1.0 - widget.scaleFrom) * v;
+        return Opacity(
+          opacity: v.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, widget.offsetY * (1.0 - v)),
+            child: Transform.scale(scale: scale, child: child),
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _KkpFooter extends StatelessWidget {
+  const _KkpFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: const [
+          Divider(),
+          SizedBox(height: 10),
+          Text(
+            '© 2026 Kementerian Kelautan dan Perikanan RI',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.footer,
+          ),
+        ],
+      ),
     );
   }
 }

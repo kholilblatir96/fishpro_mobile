@@ -53,42 +53,49 @@ class _AppPrimaryButtonState extends State<AppPrimaryButton> {
             ? () => setState(() => _isPressed = false)
             : null,
         onTap: isInteractive ? widget.onPressed : null,
-        child: Opacity(
-          opacity: isInteractive ? 1.0 : 0.75,
-          child: Container(
-            height: AppSpacing.buttonHeight,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-            child: widget.isLoading
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Colors.white,
+        child: AnimatedScale(
+          scale: _isPressed && isInteractive ? 0.98 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
+          child: Opacity(
+            opacity: isInteractive ? 1.0 : 0.75,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              height: AppSpacing.buttonHeight,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              child: widget.isLoading
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        displayLabel,
-                        style: AppTextStyles.button,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  )
-                : Text(
-                    displayLabel,
-                    style: AppTextStyles.button,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                        const SizedBox(width: 10),
+                        Text(
+                          displayLabel,
+                          style: AppTextStyles.button,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    )
+                  : Text(
+                      displayLabel,
+                      style: AppTextStyles.button,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+            ),
           ),
         ),
       ),
