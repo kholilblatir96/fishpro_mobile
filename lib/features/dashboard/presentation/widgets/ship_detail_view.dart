@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/widgets/boat_illustration.dart';
+import '../../data/dashboard_repository.dart';
 import '../../data/models/captain_dashboard_model.dart';
 import '../../data/models/owner_dashboard_model.dart';
 import 'catches_tab_view.dart';
@@ -10,8 +11,9 @@ import 'dashboard_widgets.dart';
 import 'ship_picture_card.dart';
 
 /// Ship detail view matching `preview.html` Detail view, supporting both
-/// [FleetShipItem] (owner) and [CaptainShipInfo] (captain).
-class ShipDetailView extends StatelessWidget {
+/// [FleetShipItem] (owner) and [CaptainShipInfo] (captain), and enriching
+/// owner ship specs from `GET /api/ships/ships/{id}/`.
+class ShipDetailView extends StatefulWidget {
   const ShipDetailView({
     super.key,
     required this.name,
@@ -20,6 +22,8 @@ class ShipDetailView extends StatelessWidget {
     required this.secondaryValue,
     required this.active,
     required this.hasQuota,
+    this.shipId,
+    this.loadExtraDetail,
     this.quotaPercentage,
     this.remainingQuotaKg,
     this.totalQuotaKg,
@@ -30,6 +34,7 @@ class ShipDetailView extends StatelessWidget {
 
   factory ShipDetailView.fromFleetShip(
     FleetShipItem ship, {
+    Future<ShipDetailExtra?> Function(int shipId)? loadExtraDetail,
     List<CatchHistoryEntry> catches = const [],
     VoidCallback? onClose,
   }) {
@@ -38,6 +43,8 @@ class ShipDetailView extends StatelessWidget {
         ? ship.captainName!
         : 'Belum ditugaskan';
     return ShipDetailView(
+      shipId: ship.id,
+      loadExtraDetail: loadExtraDetail,
       name: ship.name,
       registrationNumber: ship.registrationNumber,
       secondaryLabel: 'Nahkoda',
@@ -58,10 +65,11 @@ class ShipDetailView extends StatelessWidget {
     List<CatchHistoryEntry> catches = const [],
     VoidCallback? onClose,
   }) {
+    final dimText = _formatDimensions(ship.length, ship.width);
     return ShipDetailView(
       name: ship.name,
       registrationNumber: ship.registrationNumber,
-      secondaryLabel: 'Pelabuhan pangkal',
+      secondaryLabel: 'Pelabuhan asal',
       secondaryValue:
           (ship.homePort != null && ship.homePort!.trim().isNotEmpty)
               ? ship.homePort!
@@ -73,13 +81,23 @@ class ShipDetailView extends StatelessWidget {
       totalQuotaKg: quota?.totalQuotaKg,
       extraRows: [
         ('Gross tonnage', '${ship.grossTonnage.toStringAsFixed(1)} GT'),
-        if (ship.yearBuilt != null) ('Tahun bangun', '${ship.yearBuilt}'),
+        if (dimText != null) ('Dimensi (P × L)', dimText),
+        if (ship.yearBuilt != null) ('Tahun dibuat', '${ship.yearBuilt}'),
       ],
       catches: catches,
       onClose: onClose,
     );
   }
 
+  static String? _formatDimensions(double? length, double? width) {
+    if (length == null && width == null) return null;
+    final l = length != null ? '${length.toStringAsFixed(1)} m' : '-';
+    final w = width != null ? '${width.toStringAsFixed(1)} m' : '-';
+    return '$l × $w';
+  }
+
+  final int? shipId;
+  final Future<ShipDetailExtra?> Function(int shipId)? loadExtraDetail;
   final String name;
   final String registrationNumber;
   final String secondaryLabel;
@@ -94,29 +112,87 @@ class ShipDetailView extends StatelessWidget {
   final VoidCallback? onClose;
 
   @override
+  State<ShipDetailView> createState() => _ShipDetailViewState();
+}
+
+class _ShipDetailViewState extends State<ShipDetailView> {
+  ShipDetailExtra? _fetchedExtra;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExtra();
+  }
+
+  @override
+  void didUpdateWidget(covariant ShipDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.shipId != widget.shipId) {
+      _fetchedExtra = null;
+      _loadExtra();
+    }
+  }
+
+  Future<void> _loadExtra() async {
+    final id = widget.shipId;
+    final loader = widget.loadExtraDetail;
+    if (id == null || loader == null) return;
+    final extra = await loader(id);
+    if (!mounted || extra == null) return;
+    setState(() => _fetchedExtra = extra);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final status = hasQuota && quotaPercentage != null
-        ? QuotaStatusInfo.fromPercentage(quotaPercentage!)
+    final status = widget.hasQuota && widget.quotaPercentage != null
+        ? QuotaStatusInfo.fromPercentage(widget.quotaPercentage!)
         : const QuotaStatusInfo(
             label: 'Belum Ada Kuota',
             color: AppColors.textSecondary,
           );
 
+    final extra = _fetchedExtra;
+    final dynamicRows = <(String, String)>[
+      if (extra != null) ...[
+        (
+          'Pelabuhan asal',
+          (extra.homePort != null && extra.homePort!.trim().isNotEmpty)
+              ? extra.homePort!.trim()
+              : '-',
+        ),
+        (
+          'Gross tonnage',
+          extra.grossTonnage != null
+              ? '${extra.grossTonnage!.toStringAsFixed(1)} GT'
+              : '-',
+        ),
+        (
+          'Dimensi (P × L)',
+          ShipDetailView._formatDimensions(extra.length, extra.width) ?? '-',
+        ),
+        (
+          'Tahun dibuat',
+          extra.yearBuilt != null ? '${extra.yearBuilt}' : '-',
+        ),
+      ],
+    ];
+
     final rows = <(String, String)>[
-      ('Nomor registrasi', registrationNumber),
-      (secondaryLabel, secondaryValue),
-      ('Status kapal', active ? 'Aktif' : 'Nonaktif'),
-      ...extraRows,
+      ('Nomor registrasi', widget.registrationNumber),
+      (widget.secondaryLabel, widget.secondaryValue),
+      ('Status kapal', widget.active ? 'Aktif' : 'Nonaktif'),
+      ...widget.extraRows,
+      ...dynamicRows,
       (
         'Sisa kuota',
-        hasQuota && quotaPercentage != null
-            ? '${quotaPercentage!.toStringAsFixed(0)}%'
+        widget.hasQuota && widget.quotaPercentage != null
+            ? '${widget.quotaPercentage!.toStringAsFixed(0)}%'
             : '-',
       ),
-      if (remainingQuotaKg != null)
-        ('Sisa kuota (kg)', DashboardFormatters.kg(remainingQuotaKg!)),
-      if (totalQuotaKg != null)
-        ('Total kuota', DashboardFormatters.kg(totalQuotaKg!)),
+      if (widget.remainingQuotaKg != null)
+        ('Sisa kuota (kg)', DashboardFormatters.kg(widget.remainingQuotaKg!)),
+      if (widget.totalQuotaKg != null)
+        ('Total kuota', DashboardFormatters.kg(widget.totalQuotaKg!)),
     ];
 
     return SingleChildScrollView(
@@ -127,12 +203,12 @@ class ShipDetailView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (onClose != null) ...[
+              if (widget.onClose != null) ...[
                 Material(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(AppRadius.button),
                   child: InkWell(
-                    onTap: onClose,
+                    onTap: widget.onClose,
                     borderRadius: BorderRadius.circular(AppRadius.button),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -242,7 +318,7 @@ class ShipDetailView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            name,
+                            widget.name,
                             style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -279,9 +355,10 @@ class ShipDetailView extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          if (hasQuota && quotaPercentage != null) ...[
+                          if (widget.hasQuota &&
+                              widget.quotaPercentage != null) ...[
                             const SizedBox(height: 12),
-                            QuotaProgressBar(percentage: quotaPercentage!),
+                            QuotaProgressBar(percentage: widget.quotaPercentage!),
                           ],
                         ],
                       ),
@@ -289,7 +366,7 @@ class ShipDetailView extends StatelessWidget {
                   ],
                 ),
               ),
-              if (catches.isNotEmpty) ...[
+              if (widget.catches.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 const Text(
                   'Riwayat Penangkapan Kapal',
@@ -300,7 +377,7 @@ class ShipDetailView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                for (final entry in catches) ...[
+                for (final entry in widget.catches) ...[
                   CatchHistoryCard(entry: entry),
                   const SizedBox(height: 10),
                 ],

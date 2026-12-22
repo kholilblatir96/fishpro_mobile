@@ -161,6 +161,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                         .toList();
                     content = ShipDetailView.fromFleetShip(
                       _selectedShip!,
+                      loadExtraDetail:
+                          widget.dashboardRepository.fetchShipDetail,
                       catches: shipCatches,
                       onClose: () => setState(() => _selectedShip = null),
                     );
