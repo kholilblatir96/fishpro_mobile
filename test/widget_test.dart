@@ -268,10 +268,13 @@ void main() {
     expect(find.text('PT Bahari Jaya'), findsOneWidget);
     expect(find.text('KM Nusantara 01'), findsOneWidget);
 
-    // 3. Logout -> returns to LoginPage
-    await tester.tap(find.byIcon(Icons.logout_rounded));
+    // 3. Logout via Pengaturan -> returns to LoginPage
+    await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Keluar'));
     await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk ke FishPro'), findsOneWidget);

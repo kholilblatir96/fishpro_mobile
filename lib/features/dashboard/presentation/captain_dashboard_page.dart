@@ -157,8 +157,6 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                                   widget.authController.session?.roleAvatarSvg,
                               notificationsRepository:
                                   widget.notificationsRepository,
-                              onRefresh: _reload,
-                              onLogout: _confirmLogout,
                             ),
                           ),
                         ),

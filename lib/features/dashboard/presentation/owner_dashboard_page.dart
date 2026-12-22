@@ -193,8 +193,6 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                                   widget.authController.session?.roleAvatarSvg,
                               notificationsRepository:
                                   widget.notificationsRepository,
-                              onRefresh: _reload,
-                              onLogout: _confirmLogout,
                             ),
                           ),
                         ),

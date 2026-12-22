@@ -6,24 +6,20 @@ import '../../../../core/design/app_radius.dart';
 import '../../../notifications/data/notifications_repository.dart';
 import '../../../notifications/presentation/notifications_bell_button.dart';
 
-/// Floating top pill header matching the reference design:
-/// circular gradient avatar + role/name on the left,
-/// notification bell, refresh, and dark logout circle on the right.
+/// Floating top pill header:
+/// circular role avatar + role/name on the left,
+/// notification bell on the right.
 class DashboardHeaderPill extends StatelessWidget {
   const DashboardHeaderPill({
     super.key,
     required this.roleLabel,
     required this.displayName,
-    required this.onRefresh,
-    required this.onLogout,
     this.avatarSvg,
     this.notificationsRepository,
   });
 
   final String roleLabel;
   final String displayName;
-  final VoidCallback onRefresh;
-  final VoidCallback onLogout;
   final String? avatarSvg;
   final NotificationsRepository? notificationsRepository;
 
@@ -113,65 +109,12 @@ class DashboardHeaderPill extends StatelessWidget {
               ],
             ),
           ),
-          if (notificationsRepository != null) ...[
+          if (notificationsRepository != null)
             NotificationsBellButton(
               repository: notificationsRepository!,
               circularStyle: true,
             ),
-            const SizedBox(width: 6),
-          ],
-          _CircleAction(
-            tooltip: 'Muat ulang',
-            icon: Icons.refresh_rounded,
-            backgroundColor: AppColors.surface,
-            iconColor: AppColors.textPrimary,
-            onPressed: onRefresh,
-          ),
-          const SizedBox(width: 6),
-          _CircleAction(
-            tooltip: 'Keluar',
-            icon: Icons.logout_rounded,
-            backgroundColor: AppColors.darkChip,
-            iconColor: Colors.white,
-            onPressed: onLogout,
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _CircleAction extends StatelessWidget {
-  const _CircleAction({
-    required this.tooltip,
-    required this.icon,
-    required this.backgroundColor,
-    required this.iconColor,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final Color backgroundColor;
-  final Color iconColor;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: backgroundColor,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-        ),
       ),
     );
   }
