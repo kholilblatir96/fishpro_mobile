@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../notifications/data/notifications_repository.dart';
+import '../../notifications/presentation/notifications_bell_button.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/owner_dashboard_model.dart';
 import 'widgets/dashboard_widgets.dart';
@@ -11,10 +13,12 @@ class OwnerDashboardPage extends StatefulWidget {
     super.key,
     required this.authController,
     required this.dashboardRepository,
+    this.notificationsRepository,
   });
 
   final AuthController authController;
   final DashboardRepository dashboardRepository;
+  final NotificationsRepository? notificationsRepository;
 
   @override
   State<OwnerDashboardPage> createState() => _OwnerDashboardPageState();
@@ -82,6 +86,10 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           ],
         ),
         actions: [
+          if (widget.notificationsRepository != null)
+            NotificationsBellButton(
+              repository: widget.notificationsRepository!,
+            ),
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _reload,

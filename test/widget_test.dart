@@ -8,6 +8,8 @@ import 'package:fishpro_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:fishpro_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:fishpro_mobile/features/dashboard/data/models/captain_dashboard_model.dart';
 import 'package:fishpro_mobile/features/dashboard/data/models/owner_dashboard_model.dart';
+import 'package:fishpro_mobile/features/notifications/data/models/notification_model.dart';
+import 'package:fishpro_mobile/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -169,6 +171,47 @@ class FakeDashboardRepository extends DashboardRepository {
   }
 }
 
+class FakeNotificationsRepository extends NotificationsRepository {
+  FakeNotificationsRepository()
+      : super(apiClient: ApiClient(sessionStorage: InMemorySessionStorage()));
+
+  List<AppNotification> _items = [
+    const AppNotification(
+      id: 1,
+      title: 'Tangkapan baru masuk',
+      message: 'KM Nusantara 01 baru bongkar 420 kg Tuna Sirip Kuning.',
+      category: 'catch',
+      severity: 'success',
+      actionUrl: '/owner/fleet',
+      isRead: false,
+      createdAt: '2026-12-05T10:00:00Z',
+    ),
+  ];
+
+  @override
+  Future<NotificationFeed> fetchNotifications({
+    bool unreadOnly = false,
+    int limit = 25,
+  }) async {
+    final unread = _items.where((i) => !i.isRead).length;
+    final list =
+        unreadOnly ? _items.where((i) => !i.isRead).toList() : _items;
+    return NotificationFeed(unreadCount: unread, items: list);
+  }
+
+  @override
+  Future<int> markAsRead(int id) async {
+    _items =
+        _items.map((i) => i.id == id ? i.copyWith(isRead: true) : i).toList();
+    return _items.where((i) => !i.isRead).length;
+  }
+
+  @override
+  Future<void> markAllAsRead() async {
+    _items = _items.map((i) => i.copyWith(isRead: true)).toList();
+  }
+}
+
 void main() {
   test('MobileRole.tryFromApi only accepts owner and captain', () {
     expect(MobileRole.tryFromApi('owner'), MobileRole.owner);
@@ -185,12 +228,14 @@ void main() {
     final authRepo = FakeAuthRepository(sessionStorage: storage);
     final authController = AuthController(authRepository: authRepo);
     final dashboardRepo = FakeDashboardRepository();
+    final notificationsRepo = FakeNotificationsRepository();
 
     await tester.pumpWidget(
       FishProApp(
         sessionStorage: storage,
         authController: authController,
         dashboardRepository: dashboardRepo,
+        notificationsRepository: notificationsRepo,
       ),
     );
     await tester.pumpAndSettle();
@@ -358,5 +403,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk ke FishPro'), findsOneWidget);
+  });
+
+  testWidgets('Owner dashboard notification bell opens sheet and marks read',
+      (WidgetTester tester) async {
+    final storage = InMemorySessionStorage();
+    final authRepo = FakeAuthRepository(sessionStorage: storage);
+    final authController = AuthController(authRepository: authRepo);
+    final notificationsRepo = FakeNotificationsRepository();
+
+    await tester.pumpWidget(
+      FishProApp(
+        sessionStorage: storage,
+        authController: authController,
+        dashboardRepository: FakeDashboardRepository(),
+        notificationsRepository: notificationsRepo,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    authRepo.roleToReturn = 'owner';
+    await tester.enterText(find.byType(TextField).at(0), 'owner01');
+    await tester.enterText(find.byType(TextField).at(1), 'password123');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Notifikasi'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('Tangkapan baru masuk'), findsOneWidget);
+
+    await tester.tap(find.text('Tandai dibaca'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1'), findsNothing);
   });
 }

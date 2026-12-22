@@ -11,6 +11,7 @@ import 'features/auth/presentation/splash_page.dart';
 import 'features/dashboard/data/dashboard_repository.dart';
 import 'features/dashboard/presentation/captain_dashboard_page.dart';
 import 'features/dashboard/presentation/owner_dashboard_page.dart';
+import 'features/notifications/data/notifications_repository.dart';
 
 class FishProApp extends StatefulWidget {
   const FishProApp({
@@ -19,12 +20,14 @@ class FishProApp extends StatefulWidget {
     this.apiClient,
     this.authController,
     this.dashboardRepository,
+    this.notificationsRepository,
   });
 
   final SessionStorage? sessionStorage;
   final ApiClient? apiClient;
   final AuthController? authController;
   final DashboardRepository? dashboardRepository;
+  final NotificationsRepository? notificationsRepository;
 
   @override
   State<FishProApp> createState() => _FishProAppState();
@@ -35,6 +38,7 @@ class _FishProAppState extends State<FishProApp> {
   late final ApiClient _apiClient;
   late final AuthController _authController;
   late final DashboardRepository _dashboardRepository;
+  late final NotificationsRepository _notificationsRepository;
 
   @override
   void initState() {
@@ -50,6 +54,8 @@ class _FishProAppState extends State<FishProApp> {
         );
     _dashboardRepository = widget.dashboardRepository ??
         DashboardRepository(apiClient: _apiClient);
+    _notificationsRepository = widget.notificationsRepository ??
+        NotificationsRepository(apiClient: _apiClient);
 
     _apiClient.onSessionExpired = _authController.handleSessionExpired;
     _authController.initialize();
@@ -76,12 +82,14 @@ class _FishProAppState extends State<FishProApp> {
                 return OwnerDashboardPage(
                   authController: _authController,
                   dashboardRepository: _dashboardRepository,
+                  notificationsRepository: _notificationsRepository,
                 );
               }
               if (role == MobileRole.captain) {
                 return CaptainDashboardPage(
                   authController: _authController,
                   dashboardRepository: _dashboardRepository,
+                  notificationsRepository: _notificationsRepository,
                 );
               }
               return LoginPage(authController: _authController);
