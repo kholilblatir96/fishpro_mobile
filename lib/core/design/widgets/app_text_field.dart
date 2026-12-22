@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
@@ -55,9 +57,11 @@ class AppTextField extends StatefulWidget {
   State<AppTextField> createState() => _AppTextFieldState();
 }
 
-class _AppTextFieldState extends State<AppTextField> {
+class _AppTextFieldState extends State<AppTextField>
+    with SingleTickerProviderStateMixin {
   FocusNode? _internalFocusNode;
   bool _hasFocus = false;
+  late final AnimationController _shakeController;
 
   FocusNode get _effectiveFocusNode =>
       widget.focusNode ?? (_internalFocusNode ??= FocusNode());
@@ -65,6 +69,10 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   void initState() {
     super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
     _effectiveFocusNode.addListener(_onFocusChange);
     _hasFocus = _effectiveFocusNode.hasFocus;
   }
@@ -77,12 +85,19 @@ class _AppTextFieldState extends State<AppTextField> {
       _effectiveFocusNode.addListener(_onFocusChange);
       _hasFocus = _effectiveFocusNode.hasFocus;
     }
+    final hadError =
+        oldWidget.errorText != null && oldWidget.errorText!.isNotEmpty;
+    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+    if (!hadError && hasError && !MediaQuery.disableAnimationsOf(context)) {
+      _shakeController.forward(from: 0);
+    }
   }
 
   @override
   void dispose() {
     _effectiveFocusNode.removeListener(_onFocusChange);
     _internalFocusNode?.dispose();
+    _shakeController.dispose();
     super.dispose();
   }
 
@@ -90,6 +105,28 @@ class _AppTextFieldState extends State<AppTextField> {
     if (mounted) {
       setState(() => _hasFocus = _effectiveFocusNode.hasFocus);
     }
+  }
+
+  Widget _buildLabel() {
+    final starIdx = widget.label.indexOf('*');
+    if (starIdx == -1) {
+      return Text(widget.label, style: AppTextStyles.label);
+    }
+    final before = widget.label.substring(0, starIdx);
+    final after = widget.label.substring(starIdx + 1);
+    return Text.rich(
+      TextSpan(
+        style: AppTextStyles.label,
+        children: [
+          if (before.isNotEmpty) TextSpan(text: before),
+          TextSpan(
+            text: '*',
+            style: AppTextStyles.label.copyWith(color: AppColors.error),
+          ),
+          if (after.isNotEmpty) TextSpan(text: after),
+        ],
+      ),
+    );
   }
 
   @override
@@ -101,105 +138,136 @@ class _AppTextFieldState extends State<AppTextField> {
             ? AppColors.accent
             : AppColors.border;
 
-    final boxShadows = _hasFocus && !hasError
-        ? const [
+    final boxShadows = hasError
+        ? [
             BoxShadow(
-              color: AppColors.focusRing,
+              color: AppColors.error.withValues(alpha: 0.16),
               blurRadius: 0,
               spreadRadius: 3,
             ),
           ]
-        : const [
-            BoxShadow(
-              color: AppColors.cardShadow,
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ];
+        : _hasFocus
+            ? const [
+                BoxShadow(
+                  color: AppColors.focusRing,
+                  blurRadius: 0,
+                  spreadRadius: 3,
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: AppColors.cardShadow,
+                  blurRadius: 10,
+                  offset: Offset(0, 2),
+                ),
+              ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.label, style: AppTextStyles.label),
+        _buildLabel(),
         const SizedBox(height: 6),
-        Semantics(
-          textField: true,
-          label: widget.label,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.fieldFill,
-              borderRadius: BorderRadius.circular(
-                widget.maxLines > 1 ? 22 : AppRadius.field,
+        AnimatedBuilder(
+          animation: _shakeController,
+          builder: (context, child) {
+            final t = _shakeController.value;
+            final dx = (t > 0 && t < 1)
+                ? math.sin(t * math.pi * 3) * 6 * (1 - t)
+                : 0.0;
+            return Transform.translate(offset: Offset(dx, 0), child: child);
+          },
+          child: Semantics(
+            textField: true,
+            label: widget.label,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                color: hasError ? const Color(0xFFFEF3F2) : AppColors.fieldFill,
+                borderRadius: BorderRadius.circular(
+                  widget.maxLines > 1 ? 22 : AppRadius.field,
+                ),
+                border: Border.all(
+                  color: hasError || _hasFocus
+                      ? borderColor
+                      : AppColors.border.withValues(alpha: 0.5),
+                  width: hasError ? 1.3 : 1,
+                ),
+                boxShadow: boxShadows,
               ),
-              border: Border.all(
-                color: hasError || _hasFocus
-                    ? borderColor
-                    : AppColors.border.withValues(alpha: 0.5),
-                width: 1,
-              ),
-              boxShadow: boxShadows,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: widget.maxLines > 1 ? 84 : AppSpacing.fieldHeight,
-              ),
-              child: Row(
-                crossAxisAlignment: widget.maxLines > 1
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                children: [
-                  if (widget.leadingIcon != null)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        left: 14,
-                        right: 10,
-                        top: widget.maxLines > 1 ? 16 : 0,
-                      ),
-                      child: AppIcon(
-                        widget.leadingIcon!,
-                        size: AppSpacing.iconSize,
-                        color: AppColors.textSecondary,
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 14),
-                  Expanded(
-                    child: TextField(
-                      controller: widget.controller,
-                      focusNode: _effectiveFocusNode,
-                      enabled: widget.enabled,
-                      obscureText: widget.obscureText,
-                      autocorrect: widget.autocorrect,
-                      enableSuggestions: widget.enableSuggestions,
-                      textCapitalization: widget.textCapitalization,
-                      keyboardType: widget.keyboardType,
-                      textInputAction: widget.textInputAction,
-                      autofillHints: widget.autofillHints,
-                      maxLines: widget.maxLines,
-                      style: AppTextStyles.fieldInput,
-                      cursorColor: AppColors.accent,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                      decoration: InputDecoration(
-                        hintText: widget.hintText,
-                        hintStyle: AppTextStyles.fieldHint,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: widget.maxLines > 1 ? 14 : 13,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: widget.maxLines > 1 ? 84 : AppSpacing.fieldHeight,
+                ),
+                child: Row(
+                  crossAxisAlignment: widget.maxLines > 1
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  children: [
+                    if (widget.leadingIcon != null)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          left: 14,
+                          right: 10,
+                          top: widget.maxLines > 1 ? 16 : 0,
+                        ),
+                        child: AppIcon(
+                          widget.leadingIcon!,
+                          size: AppSpacing.iconSize,
+                          color: hasError
+                              ? AppColors.error
+                              : AppColors.textSecondary,
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 14),
+                    Expanded(
+                      child: TextField(
+                        controller: widget.controller,
+                        focusNode: _effectiveFocusNode,
+                        enabled: widget.enabled,
+                        obscureText: widget.obscureText,
+                        autocorrect: widget.autocorrect,
+                        enableSuggestions: widget.enableSuggestions,
+                        textCapitalization: widget.textCapitalization,
+                        keyboardType: widget.keyboardType,
+                        textInputAction: widget.textInputAction,
+                        autofillHints: widget.autofillHints,
+                        maxLines: widget.maxLines,
+                        style: AppTextStyles.fieldInput,
+                        cursorColor: hasError ? AppColors.error : AppColors.accent,
+                        onChanged: widget.onChanged,
+                        onSubmitted: widget.onSubmitted,
+                        decoration: InputDecoration(
+                          hintText: widget.hintText,
+                          hintStyle: AppTextStyles.fieldHint,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: widget.maxLines > 1 ? 14 : 13,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (widget.suffix != null)
-                    widget.suffix!
-                  else
-                    const SizedBox(width: 14),
-                ],
+                    if (hasError && widget.suffix == null)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 12),
+                        child: Icon(
+                          Icons.cancel_rounded,
+                          size: 19,
+                          color: AppColors.error,
+                        ),
+                      )
+                    else if (widget.suffix != null)
+                      widget.suffix!
+                    else
+                      const SizedBox(width: 14),
+                  ],
+                ),
               ),
             ),
           ),
