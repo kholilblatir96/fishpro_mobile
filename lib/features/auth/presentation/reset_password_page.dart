@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/widgets/app_password_field.dart';
@@ -8,6 +9,8 @@ import '../../../core/design/widgets/app_text_link.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../data/models/auth_models.dart';
 import 'auth_controller.dart';
 
 class ResetPasswordPage extends StatefulWidget {
@@ -115,7 +118,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       widget.authController.setSuccessNote(
         'Kata sandi diperbarui. Silakan masuk.',
       );
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      if (widget.authController.status == AuthStatus.authenticated) {
+        final home = widget.authController.role == MobileRole.captain
+            ? AppRoutes.captain
+            : AppRoutes.owner;
+        context.go(home);
+      } else {
+        context.go(AppRoutes.login);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

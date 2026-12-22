@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/widgets/app_checkbox.dart';
@@ -9,10 +10,9 @@ import '../../../core/design/widgets/app_text_link.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/design/app_text_styles.dart';
+import '../../../core/router/app_router.dart';
 import '../data/models/auth_models.dart';
 import 'auth_controller.dart';
-import 'forgot_password_page.dart';
-import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({
@@ -104,24 +104,12 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
     widget.authController.clearError();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ForgotPasswordPage(authController: widget.authController),
-      ),
-    );
+    context.push(AppRoutes.forgotPassword);
   }
 
   void _openRegister() {
     widget.authController.clearError();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RegisterPage(
-          authController: widget.authController,
-          onPasswordHelp: _openForgotPassword,
-        ),
-      ),
-    );
+    context.push(AppRoutes.register);
   }
 
   @override

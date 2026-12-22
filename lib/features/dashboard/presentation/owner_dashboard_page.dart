@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/router/app_router.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../auth/presentation/forgot_password_page.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/owner_dashboard_model.dart';
@@ -11,7 +12,6 @@ import 'widgets/catches_tab_view.dart';
 import 'widgets/dashboard_header_pill.dart';
 import 'widgets/dashboard_widgets.dart';
 import 'widgets/floating_pill_nav.dart';
-import 'widgets/notifications_tab_view.dart';
 import 'widgets/settings_tab_view.dart';
 import 'widgets/ship_detail_view.dart';
 import 'widgets/ship_picture_card.dart';
@@ -87,29 +87,11 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   }
 
   void _openNotificationsPage() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (ctx) => Scaffold(
-          backgroundColor: AppColors.surface,
-          body: SafeArea(
-            child: NotificationsTabView(
-              repository: widget.notificationsRepository,
-              onBack: () => Navigator.of(ctx).pop(),
-            ),
-          ),
-        ),
-      ),
-    );
+    context.push(AppRoutes.notifications);
   }
 
   void _openChangePassword() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ForgotPasswordPage(
-          authController: widget.authController,
-        ),
-      ),
-    );
+    context.push(AppRoutes.forgotPassword);
   }
 
   List<FleetShipItem> _filterShips(
