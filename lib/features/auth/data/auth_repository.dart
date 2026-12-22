@@ -69,6 +69,32 @@ class AuthRepository {
     return session;
   }
 
+  /// Updates authenticated user's profile via `PATCH /api/auth/profile/`
+  /// and persists the refreshed profile locally.
+  Future<StoredSession> updateProfile(Map<String, dynamic> payload) async {
+    final json = await _apiClient.patchMap('/auth/profile/', data: payload);
+    final current = await _sessionStorage.readSession();
+    if (current == null) {
+      throw const ApiException(
+        statusCode: 401,
+        message: 'Sesi Anda telah berakhir. Silakan login kembali.',
+      );
+    }
+
+    final rawProfile = json['profile'];
+    final nextProfile = Map<String, dynamic>.from(current.profile);
+    if (rawProfile is Map<String, dynamic>) {
+      nextProfile.addAll(rawProfile);
+    }
+    if (json['role_avatar'] is Map<String, dynamic>) {
+      nextProfile['role_avatar'] = json['role_avatar'];
+    }
+
+    final updated = current.copyWith(profile: nextProfile);
+    await _sessionStorage.saveSession(updated);
+    return updated;
+  }
+
   /// Logs out from backend (best-effort) and clears local session storage.
   Future<void> logout() async {
     try {

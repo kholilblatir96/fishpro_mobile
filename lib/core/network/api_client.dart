@@ -186,4 +186,20 @@ class ApiClient {
       throw ApiException.fromDioException(e);
     }
   }
+
+  /// Executes a PATCH request and unwraps [DioException] into [ApiException].
+  Future<Map<String, dynamic>> patchMap(
+    String path, {
+    Map<String, dynamic>? data,
+  }) async {
+    try {
+      final response = await dio.patch<Map<String, dynamic>>(
+        path,
+        data: data,
+      );
+      return response.data ?? const {};
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
 }

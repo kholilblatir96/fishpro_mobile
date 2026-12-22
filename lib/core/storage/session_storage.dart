@@ -32,6 +32,7 @@ class StoredSession {
   StoredSession copyWith({
     String? token,
     String? refreshToken,
+    Map<String, dynamic>? profile,
   }) {
     return StoredSession(
       token: token ?? this.token,
@@ -39,7 +40,7 @@ class StoredSession {
       userId: userId,
       username: username,
       role: role,
-      profile: profile,
+      profile: profile ?? this.profile,
     );
   }
 

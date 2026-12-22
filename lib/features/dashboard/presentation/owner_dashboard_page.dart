@@ -156,6 +156,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                     largeTextEnabled: _largeText,
                     onLargeTextChanged: (v) => setState(() => _largeText = v),
                     onChangePassword: _openChangePassword,
+                    onUpdateProfile: widget.authController.updateProfile,
                     onLogout: _confirmLogout,
                   );
                 } else if (snapshot.connectionState ==

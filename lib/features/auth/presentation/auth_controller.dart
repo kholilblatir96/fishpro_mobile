@@ -56,6 +56,30 @@ class AuthController extends ChangeNotifier {
     return _runAuthAction(() => _authRepository.register(request));
   }
 
+  Future<String?> updateProfile(Map<String, dynamic> payload) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    _fieldErrors = const {};
+    notifyListeners();
+
+    try {
+      final updated = await _authRepository.updateProfile(payload);
+      _session = updated;
+      return null;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _fieldErrors = e.fieldErrors;
+      return e.message;
+    } catch (_) {
+      const msg = 'Gagal memperbarui profil. Coba lagi nanti.';
+      _errorMessage = msg;
+      return msg;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> _runAuthAction(Future<StoredSession> Function() action) async {
     _isSubmitting = true;
     _errorMessage = null;

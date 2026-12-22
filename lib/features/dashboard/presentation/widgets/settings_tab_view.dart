@@ -3,6 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/design/widgets/app_select_field.dart';
+import '../../../../core/design/widgets/app_text_field.dart';
 
 /// Settings tab matching `preview.html` Pengaturan view.
 /// Tapping the profile card opens [ProfileDetailPage] containing
@@ -16,6 +18,7 @@ class SettingsTabView extends StatefulWidget {
     required this.onLargeTextChanged,
     required this.onChangePassword,
     required this.onLogout,
+    this.onUpdateProfile,
     this.username = '',
     this.profile = const {},
     this.avatarSvg,
@@ -27,6 +30,7 @@ class SettingsTabView extends StatefulWidget {
   final ValueChanged<bool> onLargeTextChanged;
   final VoidCallback onChangePassword;
   final VoidCallback onLogout;
+  final Future<String?> Function(Map<String, dynamic> payload)? onUpdateProfile;
   final String username;
   final Map<String, dynamic> profile;
   final String? avatarSvg;
@@ -64,6 +68,7 @@ class _SettingsTabViewState extends State<SettingsTabView> {
           profile: widget.profile,
           avatarSvg: widget.avatarSvg,
           onChangePassword: widget.onChangePassword,
+          onUpdateProfile: widget.onUpdateProfile,
         ),
       ),
     );
@@ -310,7 +315,7 @@ class _SettingsTabViewState extends State<SettingsTabView> {
 }
 
 /// Profile detail screen opened when tapping the user profile card in Settings.
-class ProfileDetailPage extends StatelessWidget {
+class ProfileDetailPage extends StatefulWidget {
   const ProfileDetailPage({
     super.key,
     required this.displayName,
@@ -318,6 +323,7 @@ class ProfileDetailPage extends StatelessWidget {
     required this.username,
     required this.profile,
     required this.onChangePassword,
+    this.onUpdateProfile,
     this.avatarSvg,
   });
 
@@ -326,19 +332,69 @@ class ProfileDetailPage extends StatelessWidget {
   final String username;
   final Map<String, dynamic> profile;
   final VoidCallback onChangePassword;
+  final Future<String?> Function(Map<String, dynamic> payload)? onUpdateProfile;
   final String? avatarSvg;
 
+  @override
+  State<ProfileDetailPage> createState() => _ProfileDetailPageState();
+}
+
+class _ProfileDetailPageState extends State<ProfileDetailPage> {
+  late Map<String, dynamic> _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = Map<String, dynamic>.from(widget.profile);
+  }
+
   String _str(String key) {
-    final val = profile[key];
+    final val = _profile[key];
     if (val == null) return '';
     return val.toString().trim();
+  }
+
+  Future<void> _openEditSheet() async {
+    if (widget.onUpdateProfile == null) return;
+    final fullName = _str('full_name').isNotEmpty
+        ? _str('full_name')
+        : (_str('name').isNotEmpty ? _str('name') : widget.displayName);
+
+    final updated = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheetTop),
+        ),
+      ),
+      builder: (ctx) => _EditProfileSheet(
+        initialFullName: fullName,
+        initialEmail: _str('email'),
+        initialPhone: _str('phone'),
+        initialAddress: _str('address'),
+        initialOwnerType: _str('owner_type'),
+        isOwner: widget.roleLabel == 'Pemilik Kapal',
+        onSave: widget.onUpdateProfile!,
+      ),
+    );
+
+    if (updated != null && mounted) {
+      setState(() {
+        _profile = {..._profile, ...updated};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil berhasil diperbarui.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final fullName = _str('full_name').isNotEmpty
         ? _str('full_name')
-        : (_str('name').isNotEmpty ? _str('name') : displayName);
+        : (_str('name').isNotEmpty ? _str('name') : widget.displayName);
     final email = _str('email');
     final phone = _str('phone');
     final address = _str('address');
@@ -346,9 +402,9 @@ class ProfileDetailPage extends StatelessWidget {
     final licenseNumber = _str('license_number');
 
     final infoRows = <(String, String)>[
-      if (username.isNotEmpty) ('Username', '@$username'),
+      if (widget.username.isNotEmpty) ('Username', '@${widget.username}'),
       ('Nama lengkap', fullName),
-      ('Peran', roleLabel),
+      ('Peran', widget.roleLabel),
       ('Email', email.isNotEmpty ? email : '-'),
       ('Nomor telepon', phone.isNotEmpty ? phone : '-'),
       if (ownerType.isNotEmpty)
@@ -396,21 +452,33 @@ class ProfileDetailPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Text(
-                          'Profil Akun',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                        const Expanded(
+                          child: Text(
+                            'Profil Akun',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
+                        if (widget.onUpdateProfile != null)
+                          FilledButton(
+                            onPressed: _openEditSheet,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 38),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            child: const Text('Edit'),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     _SettingsCard(
                       child: Row(
                         children: [
-                          _AvatarBadge(avatarSvg: avatarSvg, size: 60),
+                          _AvatarBadge(avatarSvg: widget.avatarSvg, size: 60),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -426,7 +494,7 @@ class ProfileDetailPage extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  roleLabel,
+                                  widget.roleLabel,
                                   style: const TextStyle(
                                     fontSize: 13.5,
                                     color: AppColors.textSecondary,
@@ -496,7 +564,7 @@ class ProfileDetailPage extends StatelessWidget {
                             ),
                           ),
                           FilledButton(
-                            onPressed: onChangePassword,
+                            onPressed: widget.onChangePassword,
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 38),
                               padding:
@@ -512,6 +580,201 @@ class ProfileDetailPage extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({
+    required this.initialFullName,
+    required this.initialEmail,
+    required this.initialPhone,
+    required this.initialAddress,
+    required this.initialOwnerType,
+    required this.isOwner,
+    required this.onSave,
+  });
+
+  final String initialFullName;
+  final String initialEmail;
+  final String initialPhone;
+  final String initialAddress;
+  final String initialOwnerType;
+  final bool isOwner;
+  final Future<String?> Function(Map<String, dynamic> payload) onSave;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _addressController;
+  late String _ownerType;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialFullName);
+    _emailController = TextEditingController(text: widget.initialEmail);
+    _phoneController = TextEditingController(text: widget.initialPhone);
+    _addressController = TextEditingController(text: widget.initialAddress);
+    _ownerType = widget.initialOwnerType == 'company'
+        ? 'company'
+        : 'individual';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _addressController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final fullName = _nameController.text.trim();
+    if (fullName.isEmpty) {
+      setState(() => _error = 'Nama lengkap tidak boleh kosong.');
+      return;
+    }
+
+    final payload = <String, dynamic>{
+      'full_name': fullName,
+      'email': _emailController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'address': _addressController.text.trim(),
+      if (widget.isOwner) 'owner_type': _ownerType,
+    };
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    final err = await widget.onSave(payload);
+    if (!mounted) return;
+
+    if (err != null) {
+      setState(() {
+        _saving = false;
+        _error = err;
+      });
+      return;
+    }
+
+    Navigator.of(context).pop(payload);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Edit Profil',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              AppTextField(
+                label: 'Nama lengkap',
+                controller: _nameController,
+                enabled: !_saving,
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: 'Email',
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                enabled: !_saving,
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: 'Nomor telepon',
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                enabled: !_saving,
+              ),
+              if (widget.isOwner) ...[
+                const SizedBox(height: 12),
+                AppSelectField<String>(
+                  label: 'Tipe pemilik',
+                  value: _ownerType,
+                  enabled: !_saving,
+                  options: const [
+                    AppSelectOption(
+                      value: 'individual',
+                      label: 'Perorangan',
+                    ),
+                    AppSelectOption(
+                      value: 'company',
+                      label: 'Perusahaan',
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => _ownerType = v),
+                ),
+              ],
+              const SizedBox(height: 12),
+              AppTextField(
+                label: 'Alamat',
+                controller: _addressController,
+                maxLines: 3,
+                enabled: !_saving,
+              ),
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Simpan Perubahan'),
+              ),
+            ],
+          ),
         ),
       ),
     );
