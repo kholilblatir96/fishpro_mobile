@@ -150,6 +150,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   content = SettingsTabView(
                     displayName: headerName,
                     roleLabel: 'Pemilik Kapal',
+                    username: widget.authController.session?.username ?? '',
+                    profile: widget.authController.session?.profile ?? const {},
                     avatarSvg: widget.authController.session?.roleAvatarSvg,
                     largeTextEnabled: _largeText,
                     onLargeTextChanged: (v) => setState(() => _largeText = v),
