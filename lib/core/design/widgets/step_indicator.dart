@@ -33,23 +33,39 @@ class StepIndicator extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         ExcludeSemantics(
-          child: Row(
-            children: [
-              for (var i = 1; i <= totalSteps; i++) ...[
-                Expanded(
-                  child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: i <= currentStep
-                          ? AppColors.accent
-                          : AppColors.border,
-                      borderRadius: BorderRadius.circular(AppRadius.stepBar),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.cardShadow,
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                for (var i = 1; i <= totalSteps; i++)
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      height: 8,
+                      margin: EdgeInsets.only(right: i < totalSteps ? 4 : 0),
+                      decoration: BoxDecoration(
+                        color: i == currentStep
+                            ? AppColors.darkChip
+                            : i < currentStep
+                                ? AppColors.accent
+                                : AppColors.border.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      ),
                     ),
                   ),
-                ),
-                if (i < totalSteps) const SizedBox(width: 6),
               ],
-            ],
+            ),
           ),
         ),
       ],

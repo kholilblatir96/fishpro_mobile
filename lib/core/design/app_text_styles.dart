@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Single source of truth for Plus Jakarta Sans typography tokens.
+/// Single source of truth for Quicksand typography tokens.
 class AppTextStyles {
   AppTextStyles._();
 
-  static const String fontFamily = 'Plus Jakarta Sans';
+  static const String fontFamily = 'Quicksand';
 
   static const TextStyle title = TextStyle(
     fontFamily: fontFamily,

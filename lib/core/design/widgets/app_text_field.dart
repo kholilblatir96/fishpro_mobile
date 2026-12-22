@@ -109,7 +109,13 @@ class _AppTextFieldState extends State<AppTextField> {
               spreadRadius: 3,
             ),
           ]
-        : null;
+        : const [
+            BoxShadow(
+              color: AppColors.cardShadow,
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,8 +128,15 @@ class _AppTextFieldState extends State<AppTextField> {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.fieldFill,
-              borderRadius: BorderRadius.circular(AppRadius.field),
-              border: Border.all(color: borderColor, width: 1),
+              borderRadius: BorderRadius.circular(
+                widget.maxLines > 1 ? 22 : AppRadius.field,
+              ),
+              border: Border.all(
+                color: hasError || _hasFocus
+                    ? borderColor
+                    : AppColors.border.withValues(alpha: 0.5),
+                width: 1,
+              ),
               boxShadow: boxShadows,
             ),
             child: ConstrainedBox(

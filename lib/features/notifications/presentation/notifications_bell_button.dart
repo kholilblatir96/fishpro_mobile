@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/models/notification_model.dart';
 import '../data/notifications_repository.dart';
@@ -226,7 +227,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.blueGrey.shade200,
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -322,7 +323,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                               Icon(
                                 Icons.notifications_none_rounded,
                                 size: 36,
-                                color: Colors.blueGrey.shade300,
+                                color: AppColors.border,
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -340,7 +341,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12.5,
-                                  color: Colors.blueGrey.shade500,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -359,7 +360,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                             return Material(
                               color: item.isRead
                                   ? Colors.transparent
-                                  : AppTheme.primaryOcean.withValues(alpha: 0.05),
+                                  : AppColors.accentSoft,
                               borderRadius: BorderRadius.circular(12),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),
@@ -431,7 +432,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                                               item.message,
                                               style: TextStyle(
                                                 fontSize: 12.5,
-                                                color: Colors.blueGrey.shade700,
+                                                color: AppColors.textSecondary,
                                               ),
                                             ),
                                             if (timeText.isNotEmpty) ...[
@@ -441,7 +442,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   color:
-                                                      Colors.blueGrey.shade400,
+                                                      AppColors.textSecondary,
                                                 ),
                                               ),
                                             ],

@@ -36,14 +36,14 @@ class AppTheme {
       brightness: Brightness.light,
       fontFamily: AppTextStyles.fontFamily,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: AppColors.surface,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       splashColor: Colors.transparent,
       hoverColor: Colors.transparent,
       pageTransitionsTheme: const PageTransitionsTheme(),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -110,9 +110,9 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.background,
         elevation: 0,
+        shadowColor: AppColors.cardShadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border),
         ),
       ),
     );

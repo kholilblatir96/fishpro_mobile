@@ -6,6 +6,7 @@ import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
 import 'app_text_link.dart';
+import 'boat_illustration.dart';
 import 'form_note.dart';
 
 /// Shared mobile-first Auth layout:
@@ -43,15 +44,13 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topSafe = MediaQuery.paddingOf(context).top;
-    final bandHeight =
-        topSafe + AppSpacing.navyBandVisibleHeight + AppSpacing.sheetOverlap;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         resizeToAvoidBottomInset: true,
         body: Column(
           children: [
@@ -64,15 +63,15 @@ class AuthScaffold extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _NavyBand(
-                      height: bandHeight,
+                      topSafe: topSafe,
                       backgroundImage: backgroundImage,
                     ),
                     Transform.translate(
-                      offset: const Offset(0, -AppSpacing.sheetOverlap),
+                      offset: const Offset(0, -24),
                       child: Container(
                         width: double.infinity,
                         decoration: const BoxDecoration(
-                          color: AppColors.background,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.vertical(
                             top: Radius.circular(AppRadius.sheetTop),
                           ),
@@ -133,7 +132,7 @@ class AuthScaffold extends StatelessWidget {
               top: false,
               child: Container(
                 width: double.infinity,
-                color: AppColors.background,
+                color: AppColors.surface,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.sheetHorizontal,
                   10,
@@ -157,17 +156,16 @@ class AuthScaffold extends StatelessWidget {
 
 class _NavyBand extends StatelessWidget {
   const _NavyBand({
-    required this.height,
+    required this.topSafe,
     this.backgroundImage,
   });
 
-  final double height;
+  final double topSafe;
   final ImageProvider? backgroundImage;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: height,
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.navyBand,
@@ -177,18 +175,35 @@ class _NavyBand extends StatelessWidget {
                 fit: BoxFit.cover,
               )
             : null,
+        gradient: backgroundImage == null
+            ? const LinearGradient(
+                begin: Alignment(-0.5, -0.87),
+                end: Alignment(0.87, 0.5),
+                colors: [
+                  AppColors.accentBright,
+                  AppColors.navyGradientStart,
+                  AppColors.navyBand,
+                ],
+                stops: [0.0, 0.55, 1.0],
+              )
+            : null,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: const Alignment(-0.34, -0.94), // ~160°
-            end: const Alignment(0.34, 0.94),
-            colors: [
-              AppColors.navyGradientStart.withValues(alpha: 0.92),
-              AppColors.navyGradientEnd.withValues(alpha: 0.70),
-            ],
+      padding: EdgeInsets.fromLTRB(16, topSafe + 8, 16, 28),
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BoatIllustration(width: 140, height: 76),
+          SizedBox(height: 2),
+          Text(
+            'FishPro',
+            style: TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
