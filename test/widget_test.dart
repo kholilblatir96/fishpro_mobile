@@ -257,7 +257,7 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Dashboard Web'), findsOneWidget);
+    expect(find.textContaining('Dashboard Web'), findsWidgets);
 
     // 2. Login as owner -> OwnerDashboardPage
     authRepo.roleToReturn = 'owner';
@@ -294,6 +294,7 @@ void main() {
     expect(find.text('Dashboard Nahkoda'), findsOneWidget);
     expect(find.text('KM Nusantara 01'), findsOneWidget);
     expect(find.textContaining('Tuna Sirip Kuning'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('Register 3-step wizard validates per step and preserves state',
@@ -387,6 +388,7 @@ void main() {
       find.text('Kata sandi diperbarui. Silakan masuk.'),
       findsOneWidget,
     );
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('Login renders cleanly at 360dp width with 1.3 text scale',
@@ -450,5 +452,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Semua sudah dibaca'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 }

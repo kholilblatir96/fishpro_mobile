@@ -7,6 +7,7 @@ import '../../../core/design/widgets/app_password_field.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
 import '../../../core/design/widgets/app_text_field.dart';
 import '../../../core/design/widgets/app_text_link.dart';
+import '../../../core/design/widgets/app_toast.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/design/app_text_styles.dart';
@@ -89,13 +90,34 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     FocusScope.of(context).unfocus();
-    await widget.authController.login(
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final ok = await widget.authController.login(
       LoginRequest(
         username: username,
         password: password,
         rememberMe: _rememberMe,
       ),
     );
+    if (overlay != null && overlay.mounted) {
+      if (ok) {
+        showAppToast(
+          overlay,
+          type: AppToastType.success,
+          title: 'Berhasil masuk',
+          message: 'Selamat datang kembali di FishPro.',
+        );
+      } else {
+        final msg = widget.authController.errorMessage;
+        if (msg != null && msg.isNotEmpty) {
+          showAppToast(
+            overlay,
+            type: AppToastType.error,
+            title: 'Gagal masuk',
+            message: msg,
+          );
+        }
+      }
+    }
   }
 
   void _openForgotPassword() {

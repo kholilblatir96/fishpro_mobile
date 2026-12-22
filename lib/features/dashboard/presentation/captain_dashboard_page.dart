@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/design/widgets/app_toast.dart';
 import '../../../../core/design/widgets/boat_illustration.dart';
 import '../../../../core/design/widgets/skeleton_box.dart';
 import '../../../../core/router/app_router.dart';
@@ -53,10 +54,19 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
   }
 
   Future<void> _confirmLogout() async {
-    await showLogoutConfirmDialog(
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final confirmed = await showLogoutConfirmDialog(
       context,
       onConfirm: widget.authController.logout,
     );
+    if (confirmed && overlay != null && overlay.mounted) {
+      showAppToast(
+        overlay,
+        type: AppToastType.success,
+        title: 'Berhasil keluar',
+        message: 'Anda telah keluar dari FishPro.',
+      );
+    }
   }
 
   void _openNotificationsPage() {

@@ -6,6 +6,7 @@ import '../../../core/design/widgets/app_password_field.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
 import '../../../core/design/widgets/app_text_field.dart';
 import '../../../core/design/widgets/app_text_link.dart';
+import '../../../core/design/widgets/app_toast.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/network/api_exception.dart';
@@ -105,6 +106,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     }
 
     FocusScope.of(context).unfocus();
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     setState(() => _isSubmitting = true);
 
     try {
@@ -118,6 +120,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       widget.authController.setSuccessNote(
         'Kata sandi diperbarui. Silakan masuk.',
       );
+      if (overlay != null && overlay.mounted) {
+        showAppToast(
+          overlay,
+          type: AppToastType.success,
+          title: 'Kata sandi diperbarui',
+          message: 'Silakan masuk menggunakan kata sandi baru.',
+        );
+      }
       if (widget.authController.status == AuthStatus.authenticated) {
         final home = widget.authController.role == MobileRole.captain
             ? AppRoutes.captain

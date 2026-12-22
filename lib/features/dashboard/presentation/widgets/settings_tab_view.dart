@@ -5,6 +5,7 @@ import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/widgets/app_select_field.dart';
 import '../../../../core/design/widgets/app_text_field.dart';
+import '../../../../core/design/widgets/app_toast.dart';
 
 /// Settings tab matching `preview.html` Pengaturan view.
 /// Tapping the profile card opens [ProfileDetailPage] containing
@@ -384,8 +385,11 @@ class _ProfileDetailPageState extends State<ProfileDetailPage> {
       setState(() {
         _profile = {..._profile, ...updated};
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil berhasil diperbarui.')),
+      showAppToastFromContext(
+        context,
+        type: AppToastType.success,
+        title: 'Profil diperbarui',
+        message: 'Perubahan profil berhasil disimpan.',
       );
     }
   }
