@@ -24,6 +24,7 @@ class ApiClient {
                 headers: const {
                   'Content-Type': 'application/json',
                   'Accept': 'application/json',
+                  'X-Client-App': 'fishpro-mobile',
                 },
               ),
             ) {
@@ -117,6 +118,7 @@ class ApiClient {
           headers: const {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            'X-Client-App': 'fishpro-mobile',
           },
         ),
       );
