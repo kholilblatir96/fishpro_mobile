@@ -211,7 +211,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                   ),
                   FloatingNavTab(
                     label: 'Tangkapan',
-                    icon: Icons.set_meal_rounded,
+                    icon: Icons.receipt_long_rounded,
                   ),
                   FloatingNavTab(
                     label: 'Pengaturan',

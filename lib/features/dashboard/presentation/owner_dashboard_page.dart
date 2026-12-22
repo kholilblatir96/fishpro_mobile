@@ -249,7 +249,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   ),
                   FloatingNavTab(
                     label: 'Tangkapan',
-                    icon: Icons.set_meal_rounded,
+                    icon: Icons.receipt_long_rounded,
                   ),
                   FloatingNavTab(
                     label: 'Pengaturan',
