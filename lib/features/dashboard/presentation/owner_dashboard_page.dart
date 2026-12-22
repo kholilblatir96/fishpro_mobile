@@ -64,10 +64,10 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showLogoutConfirmDialog(context);
-    if (confirmed) {
-      await widget.authController.logout();
-    }
+    await showLogoutConfirmDialog(
+      context,
+      onConfirm: widget.authController.logout,
+    );
   }
 
   void _openNotificationsPage() {

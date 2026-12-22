@@ -62,12 +62,33 @@ class _AppPrimaryButtonState extends State<AppPrimaryButton> {
               color: bgColor,
               borderRadius: BorderRadius.circular(AppRadius.button),
             ),
-            child: Text(
-              displayLabel,
-              style: AppTextStyles.button,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: widget.isLoading
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        displayLabel,
+                        style: AppTextStyles.button,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  )
+                : Text(
+                    displayLabel,
+                    style: AppTextStyles.button,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
         ),
       ),

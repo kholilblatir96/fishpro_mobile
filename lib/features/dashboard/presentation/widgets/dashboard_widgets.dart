@@ -232,91 +232,131 @@ class SearchPillField extends StatelessWidget {
   }
 }
 
-/// Shared logout confirmation dialog with side-by-side pill actions
-/// and red destructive CTA.
-Future<bool> showLogoutConfirmDialog(BuildContext context) async {
+/// Shared logout confirmation dialog with side-by-side pill actions,
+/// red destructive CTA, and inline loading state while logging out.
+Future<bool> showLogoutConfirmDialog(
+  BuildContext context, {
+  Future<void> Function()? onConfirm,
+}) async {
+  var isLoggingOut = false;
+
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: AppColors.background,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.logout_rounded,
-                  color: AppColors.error,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Keluar Akun',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Apakah Anda yakin ingin keluar dari FishPro?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
+    barrierDismissible: false,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => PopScope(
+        canPop: !isLoggingOut,
+        child: Dialog(
+          backgroundColor: AppColors.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.border),
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button),
-                        ),
-                      ),
-                      child: const Text(
-                        'Batal',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.logout_rounded,
+                      color: AppColors.error,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        backgroundColor: AppColors.error,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Keluar'),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Keluar Akun',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Apakah Anda yakin ingin keluar dari FishPro?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: isLoggingOut
+                              ? null
+                              : () => Navigator.of(ctx).pop(false),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
+                            ),
+                          ),
+                          child: const Text(
+                            'Batal',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: isLoggingOut
+                              ? null
+                              : () async {
+                                  if (onConfirm == null) {
+                                    Navigator.of(ctx).pop(true);
+                                    return;
+                                  }
+                                  setDialogState(() => isLoggingOut = true);
+                                  try {
+                                    await onConfirm();
+                                  } finally {
+                                    if (ctx.mounted) {
+                                      Navigator.of(ctx).pop(true);
+                                    }
+                                  }
+                                },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            backgroundColor: AppColors.error,
+                            disabledBackgroundColor:
+                                AppColors.error.withValues(alpha: 0.75),
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: Colors.white,
+                          ),
+                          child: isLoggingOut
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Keluar'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
