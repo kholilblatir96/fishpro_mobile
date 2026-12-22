@@ -5,9 +5,9 @@ import '../../../../core/design/app_radius.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/forgot_password_page.dart';
 import '../../notifications/data/notifications_repository.dart';
-import '../../notifications/presentation/notifications_bell_button.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/owner_dashboard_model.dart';
+import 'widgets/dashboard_header_pill.dart';
 import 'widgets/dashboard_widgets.dart';
 import 'widgets/floating_pill_nav.dart';
 import 'widgets/notifications_tab_view.dart';
@@ -126,14 +126,18 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
       data: scaledMedia,
       child: Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: _buildAppBar(),
         body: Stack(
           children: [
             FutureBuilder<OwnerDashboardData>(
               future: _future,
               builder: (context, snapshot) {
+                final headerName = snapshot.data?.ownerName ??
+                    widget.authController.session?.username ??
+                    'Pemilik Kapal';
+
+                Widget content;
                 if (_tabIndex == 2 && _selectedShip == null) {
-                  return NotificationsTabView(
+                  content = NotificationsTabView(
                     repository: widget.notificationsRepository,
                     onUnreadChanged: (c) {
                       if (mounted && c != _unreadCount) {
@@ -141,44 +145,61 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       }
                     },
                   );
-                }
-
-                if (_tabIndex == 3 && _selectedShip == null) {
-                  final name = snapshot.data?.ownerName ??
-                      widget.authController.session?.username ??
-                      'Pemilik Kapal';
-                  return SettingsTabView(
-                    displayName: name,
+                } else if (_tabIndex == 3 && _selectedShip == null) {
+                  content = SettingsTabView(
+                    displayName: headerName,
                     roleLabel: 'Pemilik Kapal',
                     largeTextEnabled: _largeText,
                     onLargeTextChanged: (v) => setState(() => _largeText = v),
                     onChangePassword: _openChangePassword,
                     onLogout: _confirmLogout,
                   );
-                }
-
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return DashboardErrorView(
+                } else if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  content = const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  content = DashboardErrorView(
                     message: snapshot.error.toString(),
                     onRetry: _reload,
                   );
+                } else {
+                  final data = snapshot.data!;
+                  if (_selectedShip != null) {
+                    content = ShipDetailView.fromFleetShip(
+                      _selectedShip!,
+                      onClose: () => setState(() => _selectedShip = null),
+                    );
+                  } else if (_tabIndex == 1) {
+                    content = _buildFleetTab(data);
+                  } else {
+                    content = _buildHomeTab(data);
+                  }
                 }
 
-                final data = snapshot.data!;
-                if (_selectedShip != null) {
-                  return ShipDetailView.fromFleetShip(
-                    _selectedShip!,
-                    onClose: () => setState(() => _selectedShip = null),
-                  );
-                }
-
-                if (_tabIndex == 1) {
-                  return _buildFleetTab(data);
-                }
-                return _buildHomeTab(data);
+                return SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1100),
+                            child: DashboardHeaderPill(
+                              roleLabel: 'Dashboard Pemilik Kapal',
+                              displayName: headerName,
+                              notificationsRepository:
+                                  widget.notificationsRepository,
+                              onRefresh: _reload,
+                              onLogout: _confirmLogout,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(child: content),
+                    ],
+                  ),
+                );
               },
             ),
             Positioned(
@@ -220,46 +241,6 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    final username = widget.authController.session?.username ?? '';
-    return AppBar(
-      backgroundColor: AppColors.surface,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Dashboard Pemilik Kapal',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          if (username.isNotEmpty)
-            Text(
-              '@$username',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-        ],
-      ),
-      actions: [
-        if (widget.notificationsRepository != null)
-          NotificationsBellButton(
-            repository: widget.notificationsRepository!,
-          ),
-        IconButton(
-          tooltip: 'Muat ulang',
-          onPressed: _reload,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-        IconButton(
-          tooltip: 'Keluar',
-          onPressed: _confirmLogout,
-          icon: const Icon(Icons.logout_rounded),
-        ),
-      ],
-    );
-  }
-
   Widget _buildHomeTab(OwnerDashboardData data) {
     final kpi = data.kpi;
     final radar = kpi.quotaRadar;
@@ -279,29 +260,6 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 16,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          data.ownerName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
                   SearchPillField(
                     controller: _homeSearchController,
                     hintText: 'Cari kapal atau nahkoda',
@@ -361,7 +319,23 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   Widget _buildFleetTab(OwnerDashboardData data) {
     final filtered =
         _filterShips(data.fleet, _fleetQuery, _fleetStatusFilter);
-    const filters = ['Semua', 'Aman', 'Waspada', 'Kritis'];
+    final totalCount = data.fleet.length;
+    final safeCount = data.fleet
+        .where((s) => QuotaStatusInfo.fromShip(s).label == 'Aman')
+        .length;
+    final warnCount = data.fleet
+        .where((s) => QuotaStatusInfo.fromShip(s).label == 'Waspada')
+        .length;
+    final critCount = data.fleet
+        .where((s) => QuotaStatusInfo.fromShip(s).label == 'Kritis')
+        .length;
+
+    final filters = [
+      ('Semua', totalCount, const Color(0xFF3B82F6)),
+      ('Aman', safeCount, AppColors.success),
+      ('Waspada', warnCount, AppColors.warningAmber),
+      ('Kritis', critCount, AppColors.error),
+    ];
 
     return RefreshIndicator(
       onRefresh: () async => _reload(),
@@ -382,44 +356,47 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SearchPillField(
                     controller: _fleetSearchController,
                     hintText: 'Cari kapal atau nahkoda',
                     onChanged: (v) => setState(() => _fleetQuery = v),
                   ),
                   const SizedBox(height: 12),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final f in filters) ...[
-                          ChoiceChip(
-                            label: Text(f),
-                            selected: _fleetStatusFilter == f,
-                            onSelected: (_) {
-                              setState(() => _fleetStatusFilter = f);
-                            },
-                            selectedColor: AppColors.accent,
-                            backgroundColor: AppColors.background,
-                            labelStyle: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: _fleetStatusFilter == f
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                              side: BorderSide.none,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.cardShadow,
+                          blurRadius: 12,
+                          offset: Offset(0, 3),
+                        ),
                       ],
                     ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final f in filters) ...[
+                            _FleetFilterPill(
+                              label: f.$1,
+                              count: f.$2,
+                              dotColor: f.$3,
+                              selected: _fleetStatusFilter == f.$1,
+                              onTap: () {
+                                setState(() => _fleetStatusFilter = f.$1);
+                              },
+                            ),
+                            if (f != filters.last) const SizedBox(width: 4),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _buildFleetGrid(filtered),
                 ],
               ),
@@ -520,6 +497,70 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           ],
         );
       },
+    );
+  }
+}
+
+class _FleetFilterPill extends StatelessWidget {
+  const _FleetFilterPill({
+    required this.label,
+    required this.count,
+    required this.dotColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final Color dotColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.darkChip : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.72)
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -10,9 +10,11 @@ class NotificationsBellButton extends StatefulWidget {
   const NotificationsBellButton({
     super.key,
     required this.repository,
+    this.circularStyle = false,
   });
 
   final NotificationsRepository repository;
+  final bool circularStyle;
 
   @override
   State<NotificationsBellButton> createState() =>
@@ -102,39 +104,64 @@ class _NotificationsBellButtonState extends State<NotificationsBellButton> {
   @override
   Widget build(BuildContext context) {
     final unread = _feed.unreadCount;
-    return IconButton(
-      tooltip: 'Notifikasi',
-      onPressed: _openSheet,
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_outlined),
-          if (unread > 0)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                decoration: BoxDecoration(
-                  color: AppTheme.criticalRed,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                ),
-                child: Text(
-                  unread > 9 ? '9+' : '$unread',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                    height: 1.1,
-                  ),
+    final bellIcon = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Icon(
+          Icons.notifications_outlined,
+          size: 21,
+          color: AppColors.textPrimary,
+        ),
+        if (unread > 0)
+          Positioned(
+            right: widget.circularStyle ? -8 : -2,
+            top: widget.circularStyle ? -8 : -2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+              decoration: BoxDecoration(
+                color: AppTheme.criticalRed,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Text(
+                unread > 9 ? '9+' : '$unread',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
+    );
+
+    if (widget.circularStyle) {
+      return Tooltip(
+        message: 'Notifikasi',
+        child: Material(
+          color: AppColors.surface,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: _openSheet,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(child: bellIcon),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return IconButton(
+      tooltip: 'Notifikasi',
+      onPressed: _openSheet,
+      icon: bellIcon,
     );
   }
 }

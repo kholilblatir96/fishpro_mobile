@@ -6,9 +6,9 @@ import '../../../../core/design/widgets/boat_illustration.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/forgot_password_page.dart';
 import '../../notifications/data/notifications_repository.dart';
-import '../../notifications/presentation/notifications_bell_button.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/captain_dashboard_model.dart';
+import 'widgets/dashboard_header_pill.dart';
 import 'widgets/dashboard_widgets.dart';
 import 'widgets/floating_pill_nav.dart';
 import 'widgets/notifications_tab_view.dart';
@@ -95,14 +95,18 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
       data: scaledMedia,
       child: Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: _buildAppBar(),
         body: Stack(
           children: [
             FutureBuilder<CaptainDashboardData>(
               future: _future,
               builder: (context, snapshot) {
+                final headerName = snapshot.data?.ship?.name ??
+                    widget.authController.session?.username ??
+                    'Nahkoda';
+
+                Widget content;
                 if (_tabIndex == 2) {
-                  return NotificationsTabView(
+                  content = NotificationsTabView(
                     repository: widget.notificationsRepository,
                     onUnreadChanged: (c) {
                       if (mounted && c != _unreadCount) {
@@ -110,37 +114,56 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                       }
                     },
                   );
-                }
-
-                if (_tabIndex == 3) {
-                  final shipName = snapshot.data?.ship?.name;
-                  final displayName =
-                      shipName ?? widget.authController.session?.username ?? 'Nahkoda';
-                  return SettingsTabView(
-                    displayName: displayName,
+                } else if (_tabIndex == 3) {
+                  content = SettingsTabView(
+                    displayName: headerName,
                     roleLabel: 'Nahkoda',
                     largeTextEnabled: _largeText,
                     onLargeTextChanged: (v) => setState(() => _largeText = v),
                     onChangePassword: _openChangePassword,
                     onLogout: _confirmLogout,
                   );
-                }
-
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return DashboardErrorView(
+                } else if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  content = const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  content = DashboardErrorView(
                     message: snapshot.error.toString(),
                     onRetry: _reload,
                   );
+                } else {
+                  final data = snapshot.data!;
+                  if (_tabIndex == 1) {
+                    content = _buildShipTab(data);
+                  } else {
+                    content = _buildHomeTab(data);
+                  }
                 }
 
-                final data = snapshot.data!;
-                if (_tabIndex == 1) {
-                  return _buildShipTab(data);
-                }
-                return _buildHomeTab(data);
+                return SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1100),
+                            child: DashboardHeaderPill(
+                              roleLabel: 'Dashboard Nahkoda',
+                              displayName: headerName,
+                              notificationsRepository:
+                                  widget.notificationsRepository,
+                              onRefresh: _reload,
+                              onLogout: _confirmLogout,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(child: content),
+                    ],
+                  ),
+                );
               },
             ),
             Positioned(
@@ -177,46 +200,6 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    final username = widget.authController.session?.username ?? '';
-    return AppBar(
-      backgroundColor: AppColors.surface,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Dashboard Nahkoda',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          if (username.isNotEmpty)
-            Text(
-              '@$username',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-        ],
-      ),
-      actions: [
-        if (widget.notificationsRepository != null)
-          NotificationsBellButton(
-            repository: widget.notificationsRepository!,
-          ),
-        IconButton(
-          tooltip: 'Muat ulang',
-          onPressed: _reload,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-        IconButton(
-          tooltip: 'Keluar',
-          onPressed: _confirmLogout,
-          icon: const Icon(Icons.logout_rounded),
-        ),
-      ],
-    );
-  }
-
   Widget _buildHomeTab(CaptainDashboardData data) {
     final ship = data.ship;
     final quota = data.quota;
@@ -239,41 +222,10 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.directions_boat_filled_rounded,
-                        size: 16,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          ship != null ? ship.name : 'Belum ada kapal ditugaskan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      if (ship != null) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '(${ship.registrationNumber})',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 12),
                   HeroQuotaBanner(
-                    eyebrow: 'Sisa kuota kapal',
+                    eyebrow: ship != null
+                        ? 'Sisa kuota · ${ship.registrationNumber}'
+                        : 'Sisa kuota kapal',
                     value: quota != null
                         ? '${quotaPct.toStringAsFixed(0)}%'
                         : '-',
