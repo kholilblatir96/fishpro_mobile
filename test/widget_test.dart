@@ -271,7 +271,11 @@ void main() {
     // 3. Logout via Pengaturan -> returns to LoginPage
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.dragUntilVisible(
+      find.text('Keluar'),
+      find.byType(ListView),
+      const Offset(0, -250),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();

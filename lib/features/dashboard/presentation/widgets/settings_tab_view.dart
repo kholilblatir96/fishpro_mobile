@@ -38,6 +38,22 @@ class SettingsTabView extends StatefulWidget {
 class _SettingsTabViewState extends State<SettingsTabView> {
   bool _notificationsPlaceholder = true;
 
+  void _showInfoDialog(String title, String body) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openProfileDetail() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -186,6 +202,53 @@ class _SettingsTabViewState extends State<SettingsTabView> {
                           ),
                         ],
                       ),
+                      const Divider(height: 20),
+                      _SettingsNavRow(
+                        icon: Icons.language_rounded,
+                        title: 'Bahasa',
+                        trailingText: 'Indonesia',
+                        onTap: () => _showInfoDialog(
+                          'Bahasa Aplikasi',
+                          'FishPro Mobile saat ini menggunakan Bahasa Indonesia sebagai bahasa resmi operasional KKP.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const _SectionHeading('Bantuan & Dukungan'),
+                const SizedBox(height: 8),
+                _SettingsCard(
+                  child: Column(
+                    children: [
+                      _SettingsNavRow(
+                        icon: Icons.menu_book_rounded,
+                        title: 'Panduan Penggunaan',
+                        onTap: () => _showInfoDialog(
+                          'Panduan Penggunaan',
+                          '• Beranda: pantau ringkasan kuota armada/kapal, tangkapan, dan tagihan PNBP.\n'
+                          '• Kapal: lihat daftar kapal, filter status kuota (Aman ≥ 35%, Waspada ≥ 15%, Kritis < 15%), dan detail kapal.\n'
+                          '• Notifikasi: pantau pemberitahuan tangkapan dan status kuota terbaru.',
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      _SettingsNavRow(
+                        icon: Icons.support_agent_rounded,
+                        title: 'Hubungi Dukungan KKP',
+                        onTap: () => _showInfoDialog(
+                          'Dukungan KKP',
+                          'Untuk kendala verifikasi akun, penugasan kapal, atau kuota penangkapan, hubungi administrator pelabuhan atau layanan pusat FishPro KKP.',
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      _SettingsNavRow(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'Kebijakan Privasi',
+                        onTap: () => _showInfoDialog(
+                          'Kebijakan Privasi',
+                          'Data akun, kapal, dan transaksi tangkapan dikelola secara terenkripsi untuk keperluan pencatatan resmi Kementerian Kelautan dan Perikanan RI.',
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -196,15 +259,28 @@ class _SettingsTabViewState extends State<SettingsTabView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'FishPro',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'FishPro',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'v1.0.0',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 2),
+                      SizedBox(height: 4),
                       Text(
                         '© 2026 Kementerian Kelautan dan Perikanan RI',
                         style: TextStyle(
@@ -219,7 +295,7 @@ class _SettingsTabViewState extends State<SettingsTabView> {
                 FilledButton(
                   onPressed: widget.onLogout,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.navyBand,
+                    backgroundColor: AppColors.error,
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Keluar'),
@@ -474,6 +550,62 @@ class _AvatarBadge extends StatelessWidget {
         Icons.person_outline_rounded,
         size: size * 0.52,
         color: AppColors.accent,
+      ),
+    );
+  }
+}
+
+class _SettingsNavRow extends StatelessWidget {
+  const _SettingsNavRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.trailingText,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final String? trailingText;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            if (trailingText != null) ...[
+              Text(
+                trailingText!,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }
