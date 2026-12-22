@@ -139,6 +139,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 if (_tabIndex == 2 && _selectedShip == null) {
                   content = NotificationsTabView(
                     repository: widget.notificationsRepository,
+                    onBack: () => setState(() => _tabIndex = 0),
                     onUnreadChanged: (c) {
                       if (mounted && c != _unreadCount) {
                         setState(() => _unreadCount = c);
@@ -177,26 +178,29 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   }
                 }
 
+                final showHomeHeader = _tabIndex == 0 && _selectedShip == null;
+
                 return SafeArea(
                   bottom: false,
                   child: Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1100),
-                            child: DashboardHeaderPill(
-                              roleLabel: 'Dashboard Pemilik Kapal',
-                              displayName: headerName,
-                              avatarSvg:
-                                  widget.authController.session?.roleAvatarSvg,
-                              notificationsRepository:
-                                  widget.notificationsRepository,
+                      if (showHomeHeader)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1100),
+                              child: DashboardHeaderPill(
+                                roleLabel: 'Dashboard Pemilik Kapal',
+                                displayName: headerName,
+                                avatarSvg: widget
+                                    .authController.session?.roleAvatarSvg,
+                                notificationsRepository:
+                                    widget.notificationsRepository,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       Expanded(child: content),
                     ],
                   ),

@@ -6,16 +6,21 @@ import '../../../notifications/data/models/notification_model.dart';
 import '../../../notifications/data/notifications_repository.dart';
 import '../widgets/dashboard_widgets.dart';
 
-/// Full-page notifications tab matching `preview.html` Notifikasi view.
+/// Redesigned Notifications tab matching the reference layout:
+/// - Pill top header with back button, unread count subtitle, and "Tandai dibaca" pill CTA
+/// - 2-tab segmented filter ("Semua" / "Belum dibaca")
+/// - Cards with rounded-square icon badge and top-right unread dot
 class NotificationsTabView extends StatefulWidget {
   const NotificationsTabView({
     super.key,
     required this.repository,
     this.onUnreadChanged,
+    this.onBack,
   });
 
   final NotificationsRepository? repository;
   final ValueChanged<int>? onUnreadChanged;
+  final VoidCallback? onBack;
 
   @override
   State<NotificationsTabView> createState() => _NotificationsTabViewState();
@@ -24,6 +29,7 @@ class NotificationsTabView extends StatefulWidget {
 class _NotificationsTabViewState extends State<NotificationsTabView> {
   NotificationFeed _feed = const NotificationFeed.empty();
   bool _loading = true;
+  bool _unreadOnly = false;
   String? _error;
 
   @override
@@ -83,7 +89,7 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
   }
 
   Future<void> _markAllRead() async {
-    if (widget.repository == null) return;
+    if (widget.repository == null || _feed.unreadCount == 0) return;
     final nextItems = _feed.items.map((n) => n.copyWith(isRead: true)).toList();
     setState(() {
       _feed = NotificationFeed(unreadCount: 0, items: nextItems);
@@ -103,10 +109,14 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
       return DashboardErrorView(message: _error!, onRetry: _load);
     }
 
+    final visibleItems = _unreadOnly
+        ? _feed.items.where((i) => !i.isRead).toList()
+        : _feed.items;
+
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
         children: [
           Center(
             child: ConstrainedBox(
@@ -114,26 +124,20 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Notifikasi',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      if (_feed.unreadCount > 0)
-                        TextButton(
-                          onPressed: _markAllRead,
-                          child: const Text('Tandai semua dibaca'),
-                        ),
-                    ],
+                  _NotificationsHeaderPill(
+                    unreadCount: _feed.unreadCount,
+                    onBack: widget.onBack,
+                    onMarkAllRead: _markAllRead,
                   ),
                   const SizedBox(height: 12),
-                  if (_feed.items.isEmpty)
+                  _NotificationsSegmentedBar(
+                    totalCount: _feed.items.length,
+                    unreadCount: _feed.unreadCount,
+                    unreadOnly: _unreadOnly,
+                    onChanged: (v) => setState(() => _unreadOnly = v),
+                  ),
+                  const SizedBox(height: 14),
+                  if (visibleItems.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
@@ -147,17 +151,19 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
                           ),
                         ],
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.notifications_none_rounded,
                             size: 40,
                             color: AppColors.textSecondary,
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            'Belum ada notifikasi.',
-                            style: TextStyle(
+                            _unreadOnly
+                                ? 'Tidak ada notifikasi yang belum dibaca.'
+                                : 'Belum ada notifikasi.',
+                            style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
@@ -166,18 +172,225 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
                       ),
                     )
                   else
-                    for (final item in _feed.items) ...[
+                    for (final item in visibleItems) ...[
                       _NotificationCard(
                         item: item,
                         onTap: () => _markRead(item),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                     ],
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NotificationsHeaderPill extends StatelessWidget {
+  const _NotificationsHeaderPill({
+    required this.unreadCount,
+    this.onBack,
+    required this.onMarkAllRead,
+  });
+
+  final int unreadCount;
+  final VoidCallback? onBack;
+  final VoidCallback onMarkAllRead;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (onBack != null) ...[
+            Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: onBack,
+                customBorder: const CircleBorder(),
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 24,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ] else
+            const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Notifikasi',
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  unreadCount > 0
+                      ? '$unreadCount belum dibaca'
+                      : 'Semua sudah dibaca',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Material(
+            color: unreadCount > 0
+                ? AppColors.darkChip
+                : AppColors.darkChip.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            child: InkWell(
+              onTap: unreadCount > 0 ? onMarkAllRead : null,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                child: Text(
+                  'Tandai dibaca',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationsSegmentedBar extends StatelessWidget {
+  const _NotificationsSegmentedBar({
+    required this.totalCount,
+    required this.unreadCount,
+    required this.unreadOnly,
+    required this.onChanged,
+  });
+
+  final int totalCount;
+  final int unreadCount;
+  final bool unreadOnly;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 12,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SegmentOption(
+              label: 'Semua',
+              count: totalCount,
+              selected: !unreadOnly,
+              onTap: () => onChanged(false),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: _SegmentOption(
+              label: 'Belum dibaca',
+              count: unreadCount,
+              selected: unreadOnly,
+              onTap: () => onChanged(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentOption extends StatelessWidget {
+  const _SegmentOption({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.darkChip : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.72)
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -192,8 +405,22 @@ class _NotificationCard extends StatelessWidget {
   final AppNotification item;
   final VoidCallback onTap;
 
+  IconData _iconFor(AppNotification n) {
+    final cat = n.category.toLowerCase();
+    if (cat.contains('ship') || cat.contains('kapal')) {
+      return Icons.directions_boat_filled_rounded;
+    }
+    if (cat.contains('quota') || cat.contains('kuota')) {
+      return Icons.pie_chart_rounded;
+    }
+    if (n.isRead) return Icons.check_rounded;
+    return Icons.notifications_active_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final iconBg = item.isRead ? AppColors.darkChip : AppColors.accent;
+
     return Material(
       color: item.isRead ? AppColors.background : AppColors.accentSoft,
       borderRadius: BorderRadius.circular(AppRadius.card),
@@ -215,28 +442,44 @@ class _NotificationCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!item.isRead)
-                Container(
-                  width: 9,
-                  height: 9,
-                  margin: const EdgeInsets.only(top: 6, right: 10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.accent,
-                    shape: BoxShape.circle,
-                  ),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(16),
                 ),
+                child: Icon(_iconFor(item), size: 22, color: Colors.white),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight:
-                            item.isRead ? FontWeight.w600 : FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (!item.isRead)
+                          Container(
+                            width: 9,
+                            height: 9,
+                            margin: const EdgeInsets.only(top: 5, left: 8),
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
                     ),
                     if (item.message.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -244,6 +487,7 @@ class _NotificationCard extends StatelessWidget {
                         item.message,
                         style: const TextStyle(
                           fontSize: 13.5,
+                          height: 1.35,
                           color: AppColors.textSecondary,
                         ),
                       ),
