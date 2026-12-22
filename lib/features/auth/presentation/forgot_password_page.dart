@@ -7,6 +7,7 @@ import '../../../core/design/widgets/app_text_link.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/router/app_router.dart';
 import 'auth_controller.dart';
 import 'reset_password_page.dart';
 
@@ -71,13 +72,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       if (!mounted) return;
       final note = result['message'] as String?;
 
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ResetPasswordPage(
+        PageRouteBuilder<void>(
+          transitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+          reverseTransitionDuration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => ResetPasswordPage(
             authController: widget.authController,
             identifier: identifier,
             initialNote: note,
           ),
+          transitionsBuilder: (context, animation, _, child) =>
+              AppRouter.buildCurtainTransition(context, animation, child),
         ),
       );
     } on ApiException catch (e) {

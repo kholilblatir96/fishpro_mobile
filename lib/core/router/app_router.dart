@@ -31,6 +31,69 @@ class AppRoutes {
 class AppRouter {
   AppRouter._();
 
+  static const Color _curtainColor = Color(0xFF0E1F4D);
+
+  /// Exact port of `mobileCurtain` from `fishpro/src/index.css`:
+  /// 600ms navy curtain (`#0E1F4D`) sliding from bottom (`100%`) -> full screen
+  /// (`42%-58%`, swapping page underneath at `50%`) -> top (`-100%`).
+  static Widget buildCurtainTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final t = animation.value;
+        if (t <= 0.0) return const SizedBox.shrink();
+        if (t >= 1.0) return child;
+
+        const curve = Cubic(0.4, 0.0, 0.2, 1.0);
+        final double curtainY;
+        if (t < 0.42) {
+          final p = curve.transform(t / 0.42);
+          curtainY = 1.0 - p;
+        } else if (t <= 0.58) {
+          curtainY = 0.0;
+        } else {
+          final p = curve.transform((t - 0.58) / 0.42);
+          curtainY = -p;
+        }
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (t >= 0.5) child,
+            FractionalTranslation(
+              translation: Offset(0, curtainY),
+              child: const ColoredBox(color: _curtainColor),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static CustomTransitionPage<void> _curtainPage(
+    BuildContext context,
+    GoRouterState state,
+    Widget child,
+  ) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      transitionDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+      reverseTransitionDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 600),
+      child: child,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          buildCurtainTransition(context, animation, child),
+    );
+  }
+
   static GoRouter create({
     required AuthController authController,
     required DashboardRepository dashboardRepository,
@@ -84,21 +147,29 @@ class AppRouter {
         ),
         GoRoute(
           path: AppRoutes.login,
-          builder: (context, state) => LoginPage(
-            authController: authController,
+          pageBuilder: (context, state) => _curtainPage(
+            context,
+            state,
+            LoginPage(authController: authController),
           ),
         ),
         GoRoute(
           path: AppRoutes.register,
-          builder: (context, state) => RegisterPage(
-            authController: authController,
-            onPasswordHelp: () => context.push(AppRoutes.forgotPassword),
+          pageBuilder: (context, state) => _curtainPage(
+            context,
+            state,
+            RegisterPage(
+              authController: authController,
+              onPasswordHelp: () => context.push(AppRoutes.forgotPassword),
+            ),
           ),
         ),
         GoRoute(
           path: AppRoutes.forgotPassword,
-          builder: (context, state) => ForgotPasswordPage(
-            authController: authController,
+          pageBuilder: (context, state) => _curtainPage(
+            context,
+            state,
+            ForgotPasswordPage(authController: authController),
           ),
         ),
         GoRoute(
