@@ -8,6 +8,7 @@ import '../../auth/presentation/forgot_password_page.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/captain_dashboard_model.dart';
+import 'widgets/catches_tab_view.dart';
 import 'widgets/dashboard_header_pill.dart';
 import 'widgets/dashboard_widgets.dart';
 import 'widgets/floating_pill_nav.dart';
@@ -36,7 +37,6 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
   late Future<CaptainDashboardData> _future;
 
   int _tabIndex = 0;
-  int _unreadCount = 0;
   bool _largeText = false;
 
   @override
@@ -74,6 +74,22 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
     }
   }
 
+  void _openNotificationsPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppColors.surface,
+          body: SafeArea(
+            child: NotificationsTabView(
+              repository: widget.notificationsRepository,
+              onBack: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openChangePassword() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -105,17 +121,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                     'Nahkoda';
 
                 Widget content;
-                if (_tabIndex == 2) {
-                  content = NotificationsTabView(
-                    repository: widget.notificationsRepository,
-                    onBack: () => setState(() => _tabIndex = 0),
-                    onUnreadChanged: (c) {
-                      if (mounted && c != _unreadCount) {
-                        setState(() => _unreadCount = c);
-                      }
-                    },
-                  );
-                } else if (_tabIndex == 3) {
+                if (_tabIndex == 3) {
                   content = SettingsTabView(
                     displayName: headerName,
                     roleLabel: 'Nahkoda',
@@ -140,6 +146,19 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                   final data = snapshot.data!;
                   if (_tabIndex == 1) {
                     content = _buildShipTab(data);
+                  } else if (_tabIndex == 2) {
+                    content = CatchesTabView(
+                      entries: data.recentCatches
+                          .map(
+                            (c) => CatchHistoryEntry.fromCaptainCatch(
+                              c,
+                              shipName: data.ship?.name,
+                              shipReg: data.ship?.registrationNumber,
+                            ),
+                          )
+                          .toList(),
+                      onRefresh: () async => _reload(),
+                    );
                   } else {
                     content = _buildHomeTab(data);
                   }
@@ -164,8 +183,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                                     .authController.session?.roleAvatarSvg,
                                 notificationsRepository:
                                     widget.notificationsRepository,
-                                onNotificationsTap: () =>
-                                    setState(() => _tabIndex = 2),
+                                onNotificationsTap: _openNotificationsPage,
                               ),
                             ),
                           ),
@@ -182,21 +200,20 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
               bottom: 0,
               child: FloatingPillNav(
                 currentIndex: _tabIndex,
-                tabs: [
-                  const FloatingNavTab(
+                tabs: const [
+                  FloatingNavTab(
                     label: 'Beranda',
                     icon: Icons.home_rounded,
                   ),
-                  const FloatingNavTab(
+                  FloatingNavTab(
                     label: 'Kapal',
                     icon: Icons.directions_boat_filled_rounded,
                   ),
                   FloatingNavTab(
-                    label: 'Notifikasi',
-                    icon: Icons.notifications_rounded,
-                    badgeCount: _unreadCount,
+                    label: 'Tangkapan',
+                    icon: Icons.set_meal_rounded,
                   ),
-                  const FloatingNavTab(
+                  FloatingNavTab(
                     label: 'Pengaturan',
                     icon: Icons.tune_rounded,
                   ),
@@ -286,7 +303,19 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
         ),
       );
     }
-    return ShipDetailView.fromCaptainShip(ship, data.quota);
+    return ShipDetailView.fromCaptainShip(
+      ship,
+      data.quota,
+      catches: data.recentCatches
+          .map(
+            (c) => CatchHistoryEntry.fromCaptainCatch(
+              c,
+              shipName: ship.name,
+              shipReg: ship.registrationNumber,
+            ),
+          )
+          .toList(),
+    );
   }
 
   Widget _buildCaptainKpis(CaptainDashboardData data) {

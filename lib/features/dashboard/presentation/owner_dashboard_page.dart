@@ -7,6 +7,7 @@ import '../../auth/presentation/forgot_password_page.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../data/dashboard_repository.dart';
 import '../data/models/owner_dashboard_model.dart';
+import 'widgets/catches_tab_view.dart';
 import 'widgets/dashboard_header_pill.dart';
 import 'widgets/dashboard_widgets.dart';
 import 'widgets/floating_pill_nav.dart';
@@ -37,7 +38,6 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   final _fleetSearchController = TextEditingController();
 
   int _tabIndex = 0;
-  int _unreadCount = 0;
   bool _largeText = false;
   String _homeQuery = '';
   String _fleetQuery = '';
@@ -84,6 +84,22 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     if (confirmed == true) {
       await widget.authController.logout();
     }
+  }
+
+  void _openNotificationsPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppColors.surface,
+          body: SafeArea(
+            child: NotificationsTabView(
+              repository: widget.notificationsRepository,
+              onBack: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _openChangePassword() {
@@ -136,17 +152,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                     'Pemilik Kapal';
 
                 Widget content;
-                if (_tabIndex == 2 && _selectedShip == null) {
-                  content = NotificationsTabView(
-                    repository: widget.notificationsRepository,
-                    onBack: () => setState(() => _tabIndex = 0),
-                    onUnreadChanged: (c) {
-                      if (mounted && c != _unreadCount) {
-                        setState(() => _unreadCount = c);
-                      }
-                    },
-                  );
-                } else if (_tabIndex == 3 && _selectedShip == null) {
+                if (_tabIndex == 3 && _selectedShip == null) {
                   content = SettingsTabView(
                     displayName: headerName,
                     roleLabel: 'Pemilik Kapal',
@@ -170,12 +176,27 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 } else {
                   final data = snapshot.data!;
                   if (_selectedShip != null) {
+                    final shipCatches = data.recentLandings
+                        .where((l) =>
+                            l.shipReg == _selectedShip!.registrationNumber ||
+                            l.shipName == _selectedShip!.name)
+                        .map(CatchHistoryEntry.fromOwnerLanding)
+                        .toList();
                     content = ShipDetailView.fromFleetShip(
                       _selectedShip!,
+                      catches: shipCatches,
                       onClose: () => setState(() => _selectedShip = null),
                     );
                   } else if (_tabIndex == 1) {
                     content = _buildFleetTab(data);
+                  } else if (_tabIndex == 2) {
+                    content = CatchesTabView(
+                      entries: data.recentLandings
+                          .map(CatchHistoryEntry.fromOwnerLanding)
+                          .toList(),
+                      showShipFilter: true,
+                      onRefresh: () async => _reload(),
+                    );
                   } else {
                     content = _buildHomeTab(data);
                   }
@@ -200,8 +221,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                                     .authController.session?.roleAvatarSvg,
                                 notificationsRepository:
                                     widget.notificationsRepository,
-                                onNotificationsTap: () =>
-                                    setState(() => _tabIndex = 2),
+                                onNotificationsTap: _openNotificationsPage,
                               ),
                             ),
                           ),
@@ -218,21 +238,20 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
               bottom: 0,
               child: FloatingPillNav(
                 currentIndex: _tabIndex,
-                tabs: [
-                  const FloatingNavTab(
+                tabs: const [
+                  FloatingNavTab(
                     label: 'Beranda',
                     icon: Icons.home_rounded,
                   ),
-                  const FloatingNavTab(
+                  FloatingNavTab(
                     label: 'Kapal',
                     icon: Icons.directions_boat_filled_rounded,
                   ),
                   FloatingNavTab(
-                    label: 'Notifikasi',
-                    icon: Icons.notifications_rounded,
-                    badgeCount: _unreadCount,
+                    label: 'Tangkapan',
+                    icon: Icons.set_meal_rounded,
                   ),
-                  const FloatingNavTab(
+                  FloatingNavTab(
                     label: 'Pengaturan',
                     icon: Icons.tune_rounded,
                   ),

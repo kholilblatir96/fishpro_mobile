@@ -5,6 +5,7 @@ import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/widgets/boat_illustration.dart';
 import '../../data/models/captain_dashboard_model.dart';
 import '../../data/models/owner_dashboard_model.dart';
+import 'catches_tab_view.dart';
 import 'dashboard_widgets.dart';
 import 'ship_picture_card.dart';
 
@@ -23,11 +24,13 @@ class ShipDetailView extends StatelessWidget {
     this.remainingQuotaKg,
     this.totalQuotaKg,
     this.extraRows = const [],
+    this.catches = const [],
     this.onClose,
   });
 
   factory ShipDetailView.fromFleetShip(
     FleetShipItem ship, {
+    List<CatchHistoryEntry> catches = const [],
     VoidCallback? onClose,
   }) {
     final captain = (ship.captainName != null &&
@@ -44,6 +47,7 @@ class ShipDetailView extends StatelessWidget {
       quotaPercentage: ship.quotaPercentage?.toDouble(),
       remainingQuotaKg: ship.remainingQuotaKg,
       totalQuotaKg: ship.totalQuotaKg,
+      catches: catches,
       onClose: onClose,
     );
   }
@@ -51,6 +55,7 @@ class ShipDetailView extends StatelessWidget {
   factory ShipDetailView.fromCaptainShip(
     CaptainShipInfo ship,
     CaptainQuotaInfo? quota, {
+    List<CatchHistoryEntry> catches = const [],
     VoidCallback? onClose,
   }) {
     return ShipDetailView(
@@ -70,6 +75,7 @@ class ShipDetailView extends StatelessWidget {
         ('Gross tonnage', '${ship.grossTonnage.toStringAsFixed(1)} GT'),
         if (ship.yearBuilt != null) ('Tahun bangun', '${ship.yearBuilt}'),
       ],
+      catches: catches,
       onClose: onClose,
     );
   }
@@ -84,6 +90,7 @@ class ShipDetailView extends StatelessWidget {
   final double? remainingQuotaKg;
   final double? totalQuotaKg;
   final List<(String, String)> extraRows;
+  final List<CatchHistoryEntry> catches;
   final VoidCallback? onClose;
 
   @override
@@ -282,6 +289,22 @@ class ShipDetailView extends StatelessWidget {
                   ],
                 ),
               ),
+              if (catches.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                const Text(
+                  'Riwayat Penangkapan Kapal',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                for (final entry in catches) ...[
+                  CatchHistoryCard(entry: entry),
+                  const SizedBox(height: 10),
+                ],
+              ],
             ],
           ),
         ),
