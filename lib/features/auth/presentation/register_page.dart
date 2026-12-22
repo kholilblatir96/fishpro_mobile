@@ -7,9 +7,9 @@ import '../../../core/design/widgets/app_checkbox.dart';
 import '../../../core/design/widgets/app_option_card.dart';
 import '../../../core/design/widgets/app_password_field.dart';
 import '../../../core/design/widgets/app_primary_button.dart';
-import '../../../core/design/widgets/app_select_field.dart';
 import '../../../core/design/widgets/app_text_field.dart';
 import '../../../core/design/widgets/app_text_link.dart';
+import '../../../core/design/widgets/app_toast.dart';
 import '../../../core/design/widgets/auth_scaffold.dart';
 import '../../../core/design/widgets/field_error.dart';
 import '../../../core/design/widgets/step_indicator.dart';
@@ -35,6 +35,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _scrollController = ScrollController();
   final _titleFocusNode = FocusNode();
   late final RegisterWizardController _wizard;
+  bool _rolePicked = false;
 
   @override
   void initState() {
@@ -81,7 +82,7 @@ class _RegisterPageState extends State<RegisterPage> {
   void _handleNext() {
     widget.authController.clearError();
     if (_wizard.currentStep == 0) {
-      if (!_wizard.validateStep1()) return;
+      if (!_rolePicked || !_wizard.validateStep1()) return;
       _onStepChanged(1);
       return;
     }
@@ -112,6 +113,7 @@ class _RegisterPageState extends State<RegisterPage> {
     if (_wizard.hasStep3Errors) return;
 
     FocusScope.of(context).unfocus();
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     final success = await widget.authController.register(
       _wizard.buildRequest(),
     );
@@ -119,8 +121,26 @@ class _RegisterPageState extends State<RegisterPage> {
     if (!mounted) return;
 
     if (success) {
+      if (overlay != null && overlay.mounted) {
+        showAppToast(
+          overlay,
+          type: AppToastType.success,
+          title: 'Pendaftaran berhasil',
+          message: 'Akun Anda sudah dibuat. Silakan masuk.',
+        );
+      }
       Navigator.of(context).pop();
       return;
+    }
+
+    final errMsg = widget.authController.errorMessage;
+    if (errMsg != null && errMsg.isNotEmpty && overlay != null && overlay.mounted) {
+      showAppToast(
+        overlay,
+        type: AppToastType.error,
+        title: 'Pendaftaran gagal',
+        message: errMsg,
+      );
     }
 
     final targetStep =
@@ -156,11 +176,12 @@ class _RegisterPageState extends State<RegisterPage> {
               currentStep: step + 1,
               totalSteps: 3,
               stepTitle: _wizard.currentStepTitle,
+              stepLabels: RegisterWizardController.stepTitles,
             ),
             primaryAction: AppPrimaryButton(
               label: step == 2 ? 'Daftar' : 'Lanjut',
               isLoading: step == 2 && isSubmitting,
-              enabled: !isSubmitting,
+              enabled: !isSubmitting && (step != 0 || _rolePicked),
               onPressed: step == 2 ? _handleSubmit : _handleNext,
             ),
             bottomLink: step == 0
@@ -198,21 +219,68 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildStep1(bool isSubmitting) {
+    final isOwnerSelected =
+        _rolePicked && _wizard.selectedRole == MobileRole.owner;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final animDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 400);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Text('Daftar sebagai', style: AppTextStyles.subtitle),
+        const SizedBox(height: 12),
         AppOptionCard(
           label: 'Pemilik kapal',
-          selected: _wizard.selectedRole == MobileRole.owner,
+          selected: isOwnerSelected,
           enabled: !isSubmitting,
-          onTap: () => _wizard.selectRole(MobileRole.owner),
+          onTap: () {
+            setState(() => _rolePicked = true);
+            _wizard.selectRole(MobileRole.owner);
+          },
         ),
         const SizedBox(height: 12),
         AppOptionCard(
           label: 'Nahkoda',
-          selected: _wizard.selectedRole == MobileRole.captain,
+          selected: _rolePicked && _wizard.selectedRole == MobileRole.captain,
           enabled: !isSubmitting,
-          onTap: () => _wizard.selectRole(MobileRole.captain),
+          onTap: () {
+            setState(() => _rolePicked = true);
+            _wizard.selectRole(MobileRole.captain);
+          },
+        ),
+        AnimatedSize(
+          duration: animDuration,
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: AnimatedOpacity(
+            duration: animDuration,
+            opacity: isOwnerSelected ? 1.0 : 0.0,
+            child: isOwnerSelected
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 18),
+                      const Text('Tipe pemilik', style: AppTextStyles.subtitle),
+                      const SizedBox(height: 12),
+                      AppOptionCard(
+                        label: 'Perorangan (pribadi)',
+                        selected: _wizard.ownerType == OwnerType.individual,
+                        enabled: !isSubmitting,
+                        onTap: () =>
+                            _wizard.selectOwnerType(OwnerType.individual),
+                      ),
+                      const SizedBox(height: 12),
+                      AppOptionCard(
+                        label: 'Perusahaan',
+                        selected: _wizard.ownerType == OwnerType.company,
+                        enabled: !isSubmitting,
+                        onTap: () => _wizard.selectOwnerType(OwnerType.company),
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
         ),
         FieldError(message: _wizard.roleError),
       ],
@@ -285,21 +353,6 @@ class _RegisterPageState extends State<RegisterPage> {
           onSubmitted: (_) => _focusAndEnsureVisible(_wizard.shipCodeFocus),
         ),
         const SizedBox(height: 16),
-        if (_wizard.selectedRole == MobileRole.owner) ...[
-          AppSelectField<OwnerType>(
-            label: 'Tipe pemilik',
-            value: _wizard.ownerType,
-            leadingIcon: AppIcons.building,
-            enabled: !isSubmitting,
-            options: OwnerType.values
-                .map(
-                  (t) => AppSelectOption(value: t, label: t.label),
-                )
-                .toList(),
-            onChanged: _wizard.selectOwnerType,
-          ),
-          const SizedBox(height: 16),
-        ],
         AppTextField(
           label: 'Nomor registrasi kapal (opsional)',
           hintText: 'REG-0412',

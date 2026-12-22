@@ -120,6 +120,32 @@ class AuthController extends ChangeNotifier {
     return _authRepository.requestPasswordReset(identifier);
   }
 
+  Future<String> verifyPasswordResetOtp({
+    required String identifier,
+    required String otp,
+  }) {
+    return _authRepository.verifyPasswordResetOtp(
+      identifier: identifier,
+      otp: otp,
+    );
+  }
+
+  Future<void> confirmPasswordResetWithToken({
+    required String identifier,
+    required String newPassword,
+    required String confirmPassword,
+    String? otp,
+    String? resetToken,
+  }) {
+    return _authRepository.confirmPasswordReset(
+      identifier: identifier,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+      otp: otp,
+      resetToken: resetToken,
+    );
+  }
+
   Future<void> completePasswordReset({
     required String identifier,
     required String otp,

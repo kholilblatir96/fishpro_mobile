@@ -316,21 +316,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buat akun FishPro'), findsOneWidget);
-    expect(find.text('Langkah 1 dari 3 · Peran'), findsOneWidget);
+    expect(find.text('Peran'), findsOneWidget);
+    expect(find.text('Data diri'), findsOneWidget);
+    expect(find.text('Kata sandi'), findsOneWidget);
+    expect(find.text('Daftar sebagai'), findsOneWidget);
     expect(find.text('Pemilik kapal'), findsOneWidget);
     expect(find.text('Nahkoda'), findsOneWidget);
+    expect(find.text('Tipe pemilik'), findsNothing);
     expect(find.text('Admin'), findsNothing);
+
+    // Lanjut ditahan sebelum peran dipilih
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar sebagai'), findsOneWidget);
+
+    // Pilih Pemilik kapal -> Tipe pemilik muncul
+    await tester.tap(find.text('Pemilik kapal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tipe pemilik'), findsOneWidget);
 
     // Step 1 -> Step 2
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
-    expect(find.text('Langkah 2 dari 3 · Data diri'), findsOneWidget);
+    expect(find.text('Username *'), findsOneWidget);
 
     // Step 2 validation blocks advancing when empty
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('Username wajib diisi.'), findsOneWidget);
-    expect(find.text('Langkah 2 dari 3 · Data diri'), findsOneWidget);
 
     // Fill required Step 2 fields
     await tester.enterText(find.byType(TextField).at(0), 'owner_baru');
@@ -340,7 +353,7 @@ void main() {
     await tester.ensureVisible(find.text('Kembali'));
     await tester.tap(find.text('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('Langkah 1 dari 3 · Peran'), findsOneWidget);
+    expect(find.text('Daftar sebagai'), findsOneWidget);
 
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
@@ -349,7 +362,6 @@ void main() {
     // Step 2 -> Step 3
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
-    expect(find.text('Langkah 3 dari 3 · Kata sandi'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
   });
 
@@ -373,13 +385,19 @@ void main() {
     expect(find.text('Lupa kata sandi?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'REG-0412');
-    await tester.tap(find.text('Kirim tautan atur ulang'));
+    await tester.tap(find.text('Kirim kode OTP'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(find.text('Masukkan kode OTP'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '123456');
+    await tester.tap(find.text('Verifikasi'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
 
     expect(find.text('Atur kata sandi baru'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), '123456');
+    await tester.enterText(find.byType(TextField).at(0), 'rahasia123');
     await tester.enterText(find.byType(TextField).at(1), 'rahasia123');
-    await tester.enterText(find.byType(TextField).at(2), 'rahasia123');
     await tester.tap(find.text('Simpan kata sandi'));
     await tester.pumpAndSettle();
 

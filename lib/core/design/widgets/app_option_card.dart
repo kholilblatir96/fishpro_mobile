@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
-import '../app_radius.dart';
 import '../app_spacing.dart';
 import '../app_text_styles.dart';
 
@@ -32,18 +31,27 @@ class AppOptionCard extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
           constraints: const BoxConstraints(
             minHeight: AppSpacing.optionCardMinHeight,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            color: selected ? AppColors.accentSoft : AppColors.background,
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: borderColor,
-              width: selected ? 1.5 : 1,
+              color: selected ? borderColor : Colors.transparent,
+              width: 2,
             ),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.cardShadow,
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
