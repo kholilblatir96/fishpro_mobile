@@ -363,36 +363,39 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                     onChanged: (v) => setState(() => _fleetQuery = v),
                   ),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.cardShadow,
-                          blurRadius: 12,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final f in filters) ...[
-                            _FleetFilterPill(
-                              label: f.$1,
-                              count: f.$2,
-                              dotColor: f.$3,
-                              selected: _fleetStatusFilter == f.$1,
-                              onTap: () {
-                                setState(() => _fleetStatusFilter = f.$1);
-                              },
-                            ),
-                            if (f != filters.last) const SizedBox(width: 4),
-                          ],
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.cardShadow,
+                            blurRadius: 12,
+                            offset: Offset(0, 3),
+                          ),
                         ],
+                      ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final f in filters) ...[
+                              _FleetFilterPill(
+                                label: f.$1,
+                                count: f.$2,
+                                dotColor: f.$3,
+                                selected: _fleetStatusFilter == f.$1,
+                                onTap: () {
+                                  setState(() => _fleetStatusFilter = f.$1);
+                                },
+                              ),
+                              if (f != filters.last) const SizedBox(width: 4),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
