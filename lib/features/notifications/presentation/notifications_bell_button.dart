@@ -11,10 +11,12 @@ class NotificationsBellButton extends StatefulWidget {
     super.key,
     required this.repository,
     this.circularStyle = false,
+    this.onTap,
   });
 
   final NotificationsRepository repository;
   final bool circularStyle;
+  final VoidCallback? onTap;
 
   @override
   State<NotificationsBellButton> createState() =>
@@ -146,7 +148,7 @@ class _NotificationsBellButtonState extends State<NotificationsBellButton> {
           color: AppColors.surface,
           shape: const CircleBorder(),
           child: InkWell(
-            onTap: _openSheet,
+            onTap: widget.onTap ?? _openSheet,
             customBorder: const CircleBorder(),
             child: SizedBox(
               width: 40,
@@ -160,7 +162,7 @@ class _NotificationsBellButtonState extends State<NotificationsBellButton> {
 
     return IconButton(
       tooltip: 'Notifikasi',
-      onPressed: _openSheet,
+      onPressed: widget.onTap ?? _openSheet,
       icon: bellIcon,
     );
   }

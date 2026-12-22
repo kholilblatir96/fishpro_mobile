@@ -16,12 +16,14 @@ class DashboardHeaderPill extends StatelessWidget {
     required this.displayName,
     this.avatarSvg,
     this.notificationsRepository,
+    this.onNotificationsTap,
   });
 
   final String roleLabel;
   final String displayName;
   final String? avatarSvg;
   final NotificationsRepository? notificationsRepository;
+  final VoidCallback? onNotificationsTap;
 
   String get _initial {
     final trimmed = displayName.trim();
@@ -113,6 +115,7 @@ class DashboardHeaderPill extends StatelessWidget {
             NotificationsBellButton(
               repository: notificationsRepository!,
               circularStyle: true,
+              onTap: onNotificationsTap,
             ),
         ],
       ),

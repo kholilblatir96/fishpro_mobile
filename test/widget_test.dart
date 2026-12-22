@@ -413,7 +413,7 @@ void main() {
     expect(find.text('Masuk ke FishPro'), findsOneWidget);
   });
 
-  testWidgets('Owner dashboard notification bell opens sheet and marks read',
+  testWidgets('Owner dashboard notification bell navigates to page and marks read',
       (WidgetTester tester) async {
     final storage = InMemorySessionStorage();
     final authRepo = FakeAuthRepository(sessionStorage: storage);
@@ -442,12 +442,13 @@ void main() {
     await tester.tap(find.byTooltip('Notifikasi'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('Notifikasi'), findsWidgets);
+    expect(find.text('1 belum dibaca'), findsOneWidget);
     expect(find.text('Tangkapan baru masuk'), findsOneWidget);
 
     await tester.tap(find.text('Tandai dibaca'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Semua sudah dibaca'), findsOneWidget);
   });
 }

@@ -164,6 +164,8 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                                     .authController.session?.roleAvatarSvg,
                                 notificationsRepository:
                                     widget.notificationsRepository,
+                                onNotificationsTap: () =>
+                                    setState(() => _tabIndex = 2),
                               ),
                             ),
                           ),

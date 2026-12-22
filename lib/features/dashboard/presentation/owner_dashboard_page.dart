@@ -200,6 +200,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                                     .authController.session?.roleAvatarSvg,
                                 notificationsRepository:
                                     widget.notificationsRepository,
+                                onNotificationsTap: () =>
+                                    setState(() => _tabIndex = 2),
                               ),
                             ),
                           ),
