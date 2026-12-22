@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/design/widgets/skeleton_box.dart';
 import '../../../notifications/data/models/notification_model.dart';
 import '../../../notifications/data/notifications_repository.dart';
 import '../widgets/dashboard_widgets.dart';
@@ -103,7 +104,7 @@ class _NotificationsTabViewState extends State<NotificationsTabView> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const NotificationsSkeletonView();
     }
     if (_error != null) {
       return DashboardErrorView(message: _error!, onRetry: _load);

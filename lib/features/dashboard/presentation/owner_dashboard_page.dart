@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
+import '../../../../core/design/widgets/skeleton_box.dart';
 import '../../../../core/router/app_router.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifications/data/notifications_repository.dart';
@@ -133,7 +134,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   );
                 } else if (snapshot.connectionState ==
                     ConnectionState.waiting) {
-                  content = const Center(child: CircularProgressIndicator());
+                  content = const DashboardSkeletonView();
                 } else if (snapshot.hasError) {
                   content = DashboardErrorView(
                     message: snapshot.error.toString(),
