@@ -150,6 +150,13 @@ class AuthResponse {
         (json['role'] as String?) ??
         (parsedRoles.isNotEmpty ? parsedRoles.first : '');
 
+    final rawProfile = (json['profile'] as Map<String, dynamic>?) ?? const {};
+    final mergedProfile = Map<String, dynamic>.from(rawProfile);
+    final roleAvatar = json['role_avatar'];
+    if (roleAvatar is Map<String, dynamic>) {
+      mergedProfile['role_avatar'] = roleAvatar;
+    }
+
     return AuthResponse(
       token: json['token'] as String? ?? '',
       refreshToken: json['refresh_token'] as String? ?? '',
@@ -157,7 +164,7 @@ class AuthResponse {
       username: json['username'] as String? ?? '',
       rawRole: resolvedRawRole,
       roles: parsedRoles,
-      profile: (json['profile'] as Map<String, dynamic>?) ?? const {},
+      profile: mergedProfile,
     );
   }
 }

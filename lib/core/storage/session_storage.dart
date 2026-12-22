@@ -20,6 +20,15 @@ class StoredSession {
   final String role;
   final Map<String, dynamic> profile;
 
+  String? get roleAvatarSvg {
+    final ra = profile['role_avatar'];
+    if (ra is Map && ra['svg'] is String) {
+      final svg = (ra['svg'] as String).trim();
+      return svg.isNotEmpty ? svg : null;
+    }
+    return null;
+  }
+
   StoredSession copyWith({
     String? token,
     String? refreshToken,

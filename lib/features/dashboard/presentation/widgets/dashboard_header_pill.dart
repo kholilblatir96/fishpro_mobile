@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
@@ -15,6 +16,7 @@ class DashboardHeaderPill extends StatelessWidget {
     required this.displayName,
     required this.onRefresh,
     required this.onLogout,
+    this.avatarSvg,
     this.notificationsRepository,
   });
 
@@ -22,6 +24,7 @@ class DashboardHeaderPill extends StatelessWidget {
   final String displayName;
   final VoidCallback onRefresh;
   final VoidCallback onLogout;
+  final String? avatarSvg;
   final NotificationsRepository? notificationsRepository;
 
   String get _initial {
@@ -47,30 +50,40 @@ class DashboardHeaderPill extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.accentBright,
-                  AppColors.navyBand,
-                ],
+          if (avatarSvg != null && avatarSvg!.trim().isNotEmpty)
+            ClipOval(
+              child: SvgPicture.string(
+                avatarSvg!,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.accentBright,
+                    AppColors.navyBand,
+                  ],
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                _initial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-            alignment: Alignment.center,
-            child: Text(
-              _initial,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

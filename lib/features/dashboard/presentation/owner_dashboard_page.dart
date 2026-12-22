@@ -149,6 +149,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   content = SettingsTabView(
                     displayName: headerName,
                     roleLabel: 'Pemilik Kapal',
+                    avatarSvg: widget.authController.session?.roleAvatarSvg,
                     largeTextEnabled: _largeText,
                     onLargeTextChanged: (v) => setState(() => _largeText = v),
                     onChangePassword: _openChangePassword,
@@ -188,6 +189,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                             child: DashboardHeaderPill(
                               roleLabel: 'Dashboard Pemilik Kapal',
                               displayName: headerName,
+                              avatarSvg:
+                                  widget.authController.session?.roleAvatarSvg,
                               notificationsRepository:
                                   widget.notificationsRepository,
                               onRefresh: _reload,

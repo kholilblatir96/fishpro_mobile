@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/design/app_colors.dart';
 import '../../../../core/design/app_radius.dart';
@@ -15,6 +16,7 @@ class SettingsTabView extends StatefulWidget {
     required this.onLargeTextChanged,
     required this.onChangePassword,
     required this.onLogout,
+    this.avatarSvg,
   });
 
   final String displayName;
@@ -23,6 +25,7 @@ class SettingsTabView extends StatefulWidget {
   final ValueChanged<bool> onLargeTextChanged;
   final VoidCallback onChangePassword;
   final VoidCallback onLogout;
+  final String? avatarSvg;
 
   @override
   State<SettingsTabView> createState() => _SettingsTabViewState();
@@ -54,18 +57,29 @@ class _SettingsTabViewState extends State<SettingsTabView> {
                 _SettingsCard(
                   child: Row(
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.accentSoft,
-                          borderRadius: BorderRadius.circular(14),
+                      if (widget.avatarSvg != null &&
+                          widget.avatarSvg!.trim().isNotEmpty)
+                        ClipOval(
+                          child: SvgPicture.string(
+                            widget.avatarSvg!,
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      else
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.person_outline_rounded,
+                            color: AppColors.accent,
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          color: AppColors.accent,
-                        ),
-                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
