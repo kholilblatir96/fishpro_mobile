@@ -7,6 +7,7 @@ import '../../../../core/design/widgets/app_toast.dart';
 import '../../../../core/design/widgets/boat_illustration.dart';
 import '../../../../core/design/widgets/skeleton_box.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../data/dashboard_repository.dart';
@@ -25,11 +26,13 @@ class CaptainDashboardPage extends StatefulWidget {
     required this.authController,
     required this.dashboardRepository,
     this.notificationsRepository,
+    this.themeController,
   });
 
   final AuthController authController;
   final DashboardRepository dashboardRepository;
   final NotificationsRepository? notificationsRepository;
+  final ThemeController? themeController;
 
   @override
   State<CaptainDashboardPage> createState() => _CaptainDashboardPageState();
@@ -87,7 +90,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
     return MediaQuery(
       data: scaledMedia,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.pageBg,
         body: Stack(
           children: [
             FutureBuilder<CaptainDashboardData>(
@@ -161,6 +164,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                                 notificationsRepository:
                                     widget.notificationsRepository,
                                 onNotificationsTap: _openNotificationsPage,
+                                themeController: widget.themeController,
                               ),
                             ),
                           ),

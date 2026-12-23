@@ -109,10 +109,10 @@ class _NotificationsBellButtonState extends State<NotificationsBellButton> {
     final bellIcon = Stack(
       clipBehavior: Clip.none,
       children: [
-        const Icon(
+        Icon(
           Icons.notifications_outlined,
           size: 21,
-          color: AppColors.textPrimary,
+          color: context.fgPrimary,
         ),
         if (unread > 0)
           Positioned(
@@ -145,7 +145,7 @@ class _NotificationsBellButtonState extends State<NotificationsBellButton> {
       return Tooltip(
         message: 'Notifikasi',
         child: Material(
-          color: AppColors.surface,
+          color: context.softPillBg,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: widget.onTap ?? _openSheet,

@@ -35,3 +35,26 @@ class AppColors {
   // Dashboard status helpers
   static const Color warningAmber = Color(0xFFD97706);
 }
+
+/// Adaptive theme color helpers resolved from [BuildContext] brightness.
+extension AppThemeColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  Color get pageBg =>
+      isDark ? const Color(0xFF0B1220) : AppColors.surface;
+
+  Color get cardBg =>
+      isDark ? const Color(0xFF131D33) : AppColors.background;
+
+  Color get softPillBg =>
+      isDark ? const Color(0xFF1C2944) : AppColors.surface;
+
+  Color get fgPrimary =>
+      isDark ? const Color(0xFFF1F5F9) : AppColors.textPrimary;
+
+  Color get fgSecondary =>
+      isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary;
+
+  Color get dividerColor =>
+      isDark ? const Color(0xFF1E293B) : AppColors.border;
+}

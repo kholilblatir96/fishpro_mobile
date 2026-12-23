@@ -5,6 +5,7 @@ import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/session_storage.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'features/dashboard/data/dashboard_repository.dart';
@@ -36,6 +37,7 @@ class _FishProAppState extends State<FishProApp> {
   late final AuthController _authController;
   late final DashboardRepository _dashboardRepository;
   late final NotificationsRepository _notificationsRepository;
+  late final ThemeController _themeController;
   late final GoRouter _router;
 
   @override
@@ -54,11 +56,13 @@ class _FishProAppState extends State<FishProApp> {
         DashboardRepository(apiClient: _apiClient);
     _notificationsRepository = widget.notificationsRepository ??
         NotificationsRepository(apiClient: _apiClient);
+    _themeController = ThemeController();
 
     _router = AppRouter.create(
       authController: _authController,
       dashboardRepository: _dashboardRepository,
       notificationsRepository: _notificationsRepository,
+      themeController: _themeController,
     );
 
     _apiClient.onSessionExpired = _authController.handleSessionExpired;
@@ -68,17 +72,23 @@ class _FishProAppState extends State<FishProApp> {
   @override
   void dispose() {
     _router.dispose();
+    _themeController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'FishPro Mobile',
-      debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.light,
-      theme: AppTheme.lightTheme,
-      routerConfig: _router,
+    return ListenableBuilder(
+      listenable: _themeController,
+      builder: (context, _) => MaterialApp.router(
+        title: 'FishPro Mobile',
+        debugShowCheckedModeBanner: false,
+        themeMode: _themeController.mode,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeAnimationDuration: const Duration(milliseconds: 300),
+        routerConfig: _router,
+      ),
     );
   }
 }

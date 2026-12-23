@@ -6,6 +6,7 @@ import '../../../../core/design/app_radius.dart';
 import '../../../../core/design/widgets/app_toast.dart';
 import '../../../../core/design/widgets/skeleton_box.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../data/dashboard_repository.dart';
@@ -24,11 +25,13 @@ class OwnerDashboardPage extends StatefulWidget {
     required this.authController,
     required this.dashboardRepository,
     this.notificationsRepository,
+    this.themeController,
   });
 
   final AuthController authController;
   final DashboardRepository dashboardRepository;
   final NotificationsRepository? notificationsRepository;
+  final ThemeController? themeController;
 
   @override
   State<OwnerDashboardPage> createState() => _OwnerDashboardPageState();
@@ -118,7 +121,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     return MediaQuery(
       data: scaledMedia,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.pageBg,
         body: Stack(
           children: [
             FutureBuilder<OwnerDashboardData>(
@@ -201,6 +204,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                                 notificationsRepository:
                                     widget.notificationsRepository,
                                 onNotificationsTap: _openNotificationsPage,
+                                themeController: widget.themeController,
                               ),
                             ),
                           ),

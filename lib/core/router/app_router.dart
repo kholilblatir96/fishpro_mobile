@@ -13,6 +13,7 @@ import '../../features/dashboard/presentation/owner_dashboard_page.dart';
 import '../../features/dashboard/presentation/widgets/notifications_tab_view.dart';
 import '../../features/notifications/data/notifications_repository.dart';
 import '../design/app_colors.dart';
+import '../theme/theme_controller.dart';
 
 /// Canonical route paths for FishPro Mobile.
 class AppRoutes {
@@ -98,6 +99,7 @@ class AppRouter {
     required AuthController authController,
     required DashboardRepository dashboardRepository,
     required NotificationsRepository notificationsRepository,
+    ThemeController? themeController,
   }) {
     return GoRouter(
       initialLocation: AppRoutes.splash,
@@ -178,6 +180,7 @@ class AppRouter {
             authController: authController,
             dashboardRepository: dashboardRepository,
             notificationsRepository: notificationsRepository,
+            themeController: themeController,
           ),
         ),
         GoRoute(
@@ -186,12 +189,13 @@ class AppRouter {
             authController: authController,
             dashboardRepository: dashboardRepository,
             notificationsRepository: notificationsRepository,
+            themeController: themeController,
           ),
         ),
         GoRoute(
           path: AppRoutes.notifications,
           builder: (context, state) => Scaffold(
-            backgroundColor: AppColors.surface,
+            backgroundColor: context.pageBg,
             body: SafeArea(
               child: NotificationsTabView(
                 repository: notificationsRepository,

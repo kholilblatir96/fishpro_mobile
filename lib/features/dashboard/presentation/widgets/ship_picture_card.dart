@@ -63,14 +63,14 @@ class ShipPictureCard extends StatelessWidget {
         : 'Belum ditugaskan';
 
     return Material(
-      color: AppColors.background,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: Ink(
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(AppRadius.card),
             boxShadow: const [
               BoxShadow(
@@ -142,10 +142,10 @@ class ShipPictureCard extends StatelessWidget {
                         ship.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.fgPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -153,20 +153,20 @@ class ShipPictureCard extends StatelessWidget {
                         'Nahkoda: $captainLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.textSecondary,
+                          color: context.fgSecondary,
                         ),
                       ),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Sisa kuota',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: AppColors.textSecondary,
+                              color: context.fgSecondary,
                             ),
                           ),
                           Container(
