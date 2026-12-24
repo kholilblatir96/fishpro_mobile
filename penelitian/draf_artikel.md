@@ -2,7 +2,9 @@
 
 *Implementation of Token-Based Authentication and Role-Based Access Restriction in the FishPro Mobile Application Using go_router and Dio*
 
-**Penulis:** *[Nama dan Afiliasi Penulis Dikosongkan untuk Proses Blind Review]*
+**Penulis:** Kholilurrohman¹  
+**Afiliasi:** *¹Jurusan Teknik Informatika, Fakultas Teknik, Universitas Islam Madura, Pamekasan, Jawa Timur*  
+**Email / Corresponding Author:** `kholilurrohman667@gmail.com`
 
 **Riwayat Artikel:** Naskah diterima: dd/mm/yyyy | Naskah direvisi: dd/mm/yyyy | Naskah diterbitkan: dd/mm/yyyy
 
