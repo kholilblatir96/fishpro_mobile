@@ -177,6 +177,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                           .map(CatchHistoryEntry.fromOwnerLanding)
                           .toList(),
                       showShipFilter: true,
+                      loadCatchesPage:
+                          widget.dashboardRepository.fetchCatchHistoryPage,
                       onRefresh: () async => _reload(),
                     );
                   } else {

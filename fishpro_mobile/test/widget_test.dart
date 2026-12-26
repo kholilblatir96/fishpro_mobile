@@ -7,7 +7,9 @@ import 'package:fishpro_mobile/features/auth/data/models/auth_models.dart';
 import 'package:fishpro_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:fishpro_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:fishpro_mobile/features/dashboard/data/models/captain_dashboard_model.dart';
+import 'package:fishpro_mobile/features/dashboard/data/models/catch_history_model.dart';
 import 'package:fishpro_mobile/features/dashboard/data/models/owner_dashboard_model.dart';
+import 'package:fishpro_mobile/features/dashboard/presentation/widgets/catches_tab_view.dart';
 import 'package:fishpro_mobile/features/notifications/data/models/notification_model.dart';
 import 'package:fishpro_mobile/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
@@ -169,6 +171,10 @@ class FakeDashboardRepository extends DashboardRepository {
       'seal_verification': {'status': 'Terverifikasi'},
     });
   }
+
+  @override
+  Future<CatchHistoryPage?> fetchCatchHistoryPage({int page = 1}) async =>
+      null;
 }
 
 class FakeNotificationsRepository extends NotificationsRepository {
@@ -476,5 +482,68 @@ void main() {
 
     expect(find.text('Semua sudah dibaca'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('CatchesTabView paginates results and opens catch detail card',
+      (WidgetTester tester) async {
+    final entries = [
+      for (var i = 1; i <= 7; i++)
+        CatchHistoryEntry(
+          catchId: i,
+          species: 'Ikan Tuna #$i',
+          quantity: 100.0 + i,
+          unit: 'kg',
+          pnbp: 500000.0,
+          date: '2026-12-0${i.clamp(1, 9)}',
+          sealStatus: 'Terverifikasi',
+          shipName: 'KM Maritim',
+          shipReg: 'REG-9999',
+          catchType: 'pelagic',
+          wppName: 'WPP 712',
+          latitude: -6.1234,
+          longitude: 106.7891,
+          notes: 'Mutu prima batch $i',
+        ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CatchesTabView(
+            entries: entries,
+            showShipFilter: true,
+            pageSize: 5,
+            onRefresh: () async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 laporan'), findsOneWidget);
+    expect(find.text('Ikan Tuna #1'), findsOneWidget);
+    expect(find.text('Ikan Tuna #6'), findsNothing);
+    expect(find.text('Halaman 1 dari 2'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Halaman berikutnya'));
+    await tester.tap(find.byTooltip('Halaman berikutnya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halaman 2 dari 2'), findsOneWidget);
+    expect(find.text('Ikan Tuna #6'), findsOneWidget);
+    expect(find.text('Ikan Tuna #1'), findsNothing);
+
+    await tester.tap(find.text('Ikan Tuna #6'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('WPP 712'), findsOneWidget);
+    expect(find.text('-6.1234, 106.7891'), findsOneWidget);
+    expect(find.text('Mutu prima batch 6'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Tutup'));
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mutu prima batch 6'), findsNothing);
   });
 }

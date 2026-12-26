@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import 'models/captain_dashboard_model.dart';
+import 'models/catch_history_model.dart';
 import 'models/owner_dashboard_model.dart';
 
 /// Additional ship specifications fetched from `GET /api/ships/ships/{id}/`.
@@ -69,6 +70,20 @@ class DashboardRepository {
     try {
       final json = await _apiClient.getMap('/ships/ships/$shipId/');
       return ShipDetailExtra.fromJson(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Fetches paginated catch history from `GET /api/catches/fish-catches/`.
+  /// Returns `null` when unavailable so callers can keep dashboard summaries.
+  Future<CatchHistoryPage?> fetchCatchHistoryPage({int page = 1}) async {
+    try {
+      final json = await _apiClient.getMap(
+        '/catches/fish-catches/',
+        queryParameters: {'page': page},
+      );
+      return CatchHistoryPage.fromJson(json);
     } catch (_) {
       return null;
     }

@@ -137,6 +137,8 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                             ),
                           )
                           .toList(),
+                      loadCatchesPage:
+                          widget.dashboardRepository.fetchCatchHistoryPage,
                       onRefresh: () async => _reload(),
                     );
                   } else {
@@ -253,7 +255,7 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildCatchesGrid(data.recentCatches),
+                  _buildCatchesGrid(data.recentCatches, data.ship),
                 ],
               ),
             ),
@@ -342,7 +344,10 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
     );
   }
 
-  Widget _buildCatchesGrid(List<CaptainCatchItem> items) {
+  Widget _buildCatchesGrid(
+    List<CaptainCatchItem> items,
+    CaptainShipInfo? ship,
+  ) {
     if (items.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(20),
@@ -375,7 +380,17 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
             for (final item in items)
               SizedBox(
                 width: itemWidth,
-                child: _CatchCard(item: item),
+                child: _CatchCard(
+                  item: item,
+                  onTap: () => showCatchDetailSheet(
+                    context,
+                    CatchHistoryEntry.fromCaptainCatch(
+                      item,
+                      shipName: ship?.name,
+                      shipReg: ship?.registrationNumber,
+                    ),
+                  ),
+                ),
               ),
           ],
         );
@@ -385,28 +400,39 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
 }
 
 class _CatchCard extends StatelessWidget {
-  const _CatchCard({required this.item});
+  const _CatchCard({
+    required this.item,
+    required this.onTap,
+  });
 
   final CaptainCatchItem item;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.background,
+    return Material(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 16,
-            offset: Offset(0, 4),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.cardShadow,
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
           Container(
             height: 112,
             decoration: const BoxDecoration(
@@ -541,6 +567,9 @@ class _CatchCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+          ),
+        ),
       ),
     );
   }
