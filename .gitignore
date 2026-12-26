@@ -1,9 +1,12 @@
-# Miscellaneous
+# Miscellaneous & OS
 *.class
 *.log
 *.pyc
 *.swp
+*.tmp
+*.bak
 .DS_Store
+Thumbs.db
 .atom/
 .build/
 .buildlog/
@@ -12,37 +15,52 @@
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# IDE & Editors
 *.iml
 *.ipr
 *.iws
 .idea/
+.vscode/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Environment & Signing Secrets
+.env
+.env.*
+*.jks
+*.keystore
+**/android/key.properties
 
-# Flutter/Dart/Pub related
+# Penelitian & Referensi (Office / LibreOffice / LaTeX temp files)
+~$*
+.~lock.*
+penelitian/*.aux
+penelitian/*.bbl
+penelitian/*.blg
+penelitian/*.fdb_latexmk
+penelitian/*.fls
+penelitian/*.out
+penelitian/*.synctex.gz
+penelitian/*.toc
+
+# Flutter/Dart/Pub related (fishpro_mobile/)
 **/doc/api/
 **/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
+fishpro_mobile/.dart_tool/
+fishpro_mobile/.flutter-plugins-dependencies
+fishpro_mobile/.pub-cache/
+fishpro_mobile/.pub/
+fishpro_mobile/build/
+fishpro_mobile/coverage/
 
 # Symbolication related
-app.*.symbols
+fishpro_mobile/app.*.symbols
 
 # Obfuscation related
-app.*.map.json
+fishpro_mobile/app.*.map.json
 
 # Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+fishpro_mobile/android/app/debug
+fishpro_mobile/android/app/profile
+fishpro_mobile/android/app/release
 
 # Widget Preview related
-.widget_preview/
+fishpro_mobile/.widget_preview/
