@@ -321,6 +321,26 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   ),
                   const SizedBox(height: 12),
                   _buildFleetGrid(filteredFleet),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Tangkapan Terbaru',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: context.fgPrimary,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _tabIndex = 2),
+                        child: const Text('Lihat semua'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _buildRecentLandingsGrid(data.recentLandings),
                 ],
               ),
             ),
@@ -467,6 +487,47 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           children: [
             for (final card in cards)
               SizedBox(width: itemWidth, child: card),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRecentLandingsGrid(List<OwnerLandingItem> landings) {
+    if (landings.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        child: Text(
+          'Belum ada tangkapan terbaru.',
+          style: TextStyle(color: context.fgSecondary),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final cols = width >= 960
+            ? 3
+            : width >= 620
+                ? 2
+                : 1;
+        final itemWidth = (width - 12 * (cols - 1)) / cols;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final item in landings)
+              SizedBox(
+                width: itemWidth,
+                child: CatchHistoryCard(
+                  entry: CatchHistoryEntry.fromOwnerLanding(item),
+                ),
+              ),
           ],
         );
       },

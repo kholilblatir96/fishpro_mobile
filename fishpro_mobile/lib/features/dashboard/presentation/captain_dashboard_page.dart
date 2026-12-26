@@ -246,15 +246,24 @@ class _CaptainDashboardPageState extends State<CaptainDashboardPage> {
                   const SizedBox(height: 14),
                   _buildCaptainKpis(data),
                   const SizedBox(height: 18),
-                  const Text(
-                    'Riwayat Tangkapan',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Tangkapan Terbaru',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: context.fgPrimary,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _tabIndex = 2),
+                        child: const Text('Lihat semua'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   _buildCatchesGrid(data.recentCatches, data.ship),
                 ],
               ),

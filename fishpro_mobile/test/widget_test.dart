@@ -273,6 +273,7 @@ void main() {
     expect(find.text('Dashboard Pemilik Kapal'), findsOneWidget);
     expect(find.text('PT Bahari Jaya'), findsOneWidget);
     expect(find.text('KM Nusantara 01'), findsOneWidget);
+    expect(find.text('Tangkapan Terbaru'), findsOneWidget);
 
     // 3. Logout via Pengaturan -> returns to LoginPage
     await tester.tap(find.byIcon(Icons.tune_rounded));
